@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.lock
+runs/
+state/
+.env
+.venv*/
+*.log
+project.json

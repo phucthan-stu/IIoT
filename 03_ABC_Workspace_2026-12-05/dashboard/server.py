@@ -1,0 +1,310 @@
+"""Local read-only BaSyx dashboard. Standard library only; no Serial/MQTT access."""
+import argparse
+import base64
+import copy
+import csv
+import io
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import math
+import threading
+import time
+from pathlib import Path
+import urllib.request
+import urllib.parse
+
+ROOT = Path(__file__).resolve().parent
+PREFIX = 'urn:university:aas-demo:'
+MODELS = {
+    'A': (PREFIX+'shell:motor-a', PREFIX+'submodel:motor-a:operational'),
+    'B': (PREFIX+'shell:motor-b', PREFIX+'submodel:motor-b:operational'),
+    'C': (PREFIX+'shell:motor-c-stepper-hardware', PREFIX+'submodel:motor-c-stepper:hardware-telemetry'),
+    'DHT': (PREFIX+'shell:motor-c-stepper-hardware', PREFIX+'submodel:motor-c-stepper:environment-telemetry'),
+}
+
+
+def utc():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def boolean(value):
+    if value is True or value == 'true':
+        return True
+    if value is False or value == 'false':
+        return False
+    return None
+
+
+def quality(values, now):
+    """Conservative receipt freshness; polling the API never renews a sample."""
+    age = None
+    try:
+        stamp = datetime.fromisoformat(values['LastReceivedAt'].replace('Z', '+00:00'))
+        if stamp.tzinfo is None:
+            raise ValueError('Timestamp needs timezone')
+        age = now - stamp.timestamp()
+        threshold = float(values['StaleAfterSeconds'])
+        if not math.isfinite(threshold) or threshold <= 0 or age < 0:
+            raise ValueError('Invalid age/threshold')
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return {'state': 'unknown', 'age_seconds': None}
+    has_sample = boolean(values.get('HasSample'))
+    if has_sample is False:
+        state = 'waiting'
+    elif has_sample is not True:
+        state = 'unknown'
+    elif age >= threshold or values.get('Freshness') == 'stale':
+        state = 'stale'
+    elif values.get('Freshness') == 'error' or boolean(values.get('LatestAttemptValid')) is False:
+        state = 'error'
+    elif values.get('Freshness') == 'fresh':
+        state = 'fresh'
+    else:
+        state = 'unknown'
+    return {'state': state, 'age_seconds': round(age, 3)}
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+class BaSyx:
+    def __init__(self, base):
+        url = urllib.parse.urlsplit(base)
+        if (url.scheme != 'http' or url.hostname not in ('127.0.0.1', 'localhost')
+                or url.username or url.password or url.path not in ('', '/') or url.query or url.fragment):
+            raise ValueError('BaSyx must be an HTTP loopback origin')
+        self.base = base.rstrip('/')
+        self.shell_cache = {}
+        self.shell_locks = {shell: threading.Lock() for shell, _ in MODELS.values()}
+
+    def shell(self, identifier):
+        # Cache only identity/link metadata, never live telemetry or freshness.
+        with self.shell_locks[identifier]:
+            cached = self.shell_cache.get(identifier)
+            if cached and time.monotonic() - cached[0] < 30:
+                return cached[1]
+            self.shell_cache.pop(identifier, None)
+            result = self.get('shells', identifier)
+            if result.get('id') != identifier:
+                raise ValueError('Shell identity differs')
+            self.shell_cache[identifier] = (time.monotonic(), result)
+            return result
+
+    def get(self, collection, identifier):
+        encoded = base64.urlsafe_b64encode(identifier.encode()).decode().rstrip('=')
+        request = urllib.request.Request(self.base+'/'+collection+'/'+encoded, method='GET')
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+        with opener.open(request, timeout=3) as response:
+            return json.load(response)
+
+    def read(self, key):
+        shell_id, submodel_id = MODELS[key]
+        result = {'key': key, 'shell_id': shell_id, 'submodel_id': submodel_id,
+                  'ok': False, 'values': {}, 'quality': {'state': 'unavailable', 'age_seconds': None}}
+        try:
+            shell = self.shell(shell_id)
+            refs = [k.get('value') for r in shell.get('submodels', []) for k in r.get('keys', [])
+                    if k.get('type') == 'Submodel']
+            if shell.get('id') != shell_id or submodel_id not in refs:
+                raise ValueError('Shell identity or submodel link differs')
+            model = self.get('submodels', submodel_id)
+            if model.get('id') != submodel_id:
+                raise ValueError('Submodel identity differs')
+            values = {p['idShort']: p.get('value') for p in model['submodelElements']
+                      if p.get('modelType') == 'Property'}
+            if key == 'C' and values.get('SourceKind') != 'esp32_serial':
+                raise ValueError('C source is not esp32_serial')
+            if key == 'DHT' and values.get('SensorType') != 'DHT11':
+                raise ValueError('Environment sensor is not DHT11')
+            result.update(ok=True, values=values, read_at=utc())
+        except Exception as exc:
+            result['error'] = str(exc)
+        return result
+
+    def snapshot(self):
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            items = dict(zip(MODELS, pool.map(self.read, MODELS)))
+        return self.evaluate(items)
+
+    def evaluate(self, items):
+        now = datetime.now(timezone.utc).timestamp()
+        for key, item in items.items():
+            if item['ok']:
+                item['quality'] = ({'state': 'unknown', 'age_seconds': None} if key in ('A', 'B')
+                                   else quality(item['values'], now))
+        env, motor = items['DHT'], items['C']
+        if env['ok']:
+            # The two submodels are not atomic. Never claim fresh across bridge sessions.
+            if not motor['ok'] or motor['quality']['state'] in ('unknown', 'unavailable', 'waiting'):
+                env['quality']['state'] = 'unknown'
+            elif motor['quality']['state'] == 'stale':
+                env['quality']['state'] = 'stale'
+            elif env['values'].get('BridgeRunId') != motor['values'].get('BridgeRunId'):
+                env['quality']['state'] = 'unknown'
+        return {'read_at': utc(), 'base_url': self.base, 'items': items}
+
+
+class LiveDashboard:
+    """Shared bounded cache. Browsers never trigger additional BaSyx reads."""
+    def __init__(self, api):
+        self.api = api
+        self.lock = threading.Lock()
+        self.stop = threading.Event()
+        self.threads = []
+        self.items = {key: {'key': key, 'ok': False, 'values': {},
+                     'quality': {'state': 'unavailable', 'age_seconds': None},
+                     'error': 'Waiting for first API read'} for key in MODELS}
+        self.history = deque(maxlen=1200)
+        self.last_history_token = None
+
+    def update(self, key):
+        started = time.monotonic()
+        item = self.api.read(key)
+        item['read_duration_s'] = round(time.monotonic() - started, 3)
+        with self.lock:
+            self.items[key] = item
+
+    def fast_loop(self):
+        while not self.stop.is_set():
+            self.update('C')
+            self.stop.wait(.1)
+
+    def slow_loop(self):
+        due = {'DHT': 0, 'A': 0, 'B': 0}
+        periods = {'DHT': 3, 'A': 10, 'B': 10}
+        while not self.stop.is_set():
+            key = min(due, key=due.get)
+            if due[key] > time.monotonic():
+                self.stop.wait(min(.2, due[key] - time.monotonic()))
+                continue
+            self.update(key)
+            due[key] = time.monotonic() + periods[key]
+
+    def start(self):
+        for target in (self.fast_loop, self.slow_loop, self.history_loop):
+            worker = threading.Thread(target=target, daemon=True)
+            worker.start()
+            self.threads.append(worker)
+
+    def close(self):
+        self.stop.set()
+        for worker in self.threads:
+            worker.join(8)
+
+    def snapshot(self):
+        with self.lock:
+            items = copy.deepcopy(self.items)
+        # Recompute age on every response; cached samples never gain freshness.
+        result = self.api.evaluate(items)
+        result['polling'] = 'shared-cache'
+        return result
+
+    def record_history(self):
+        snap = self.snapshot()
+        env = snap['items']['DHT']
+        values, state = env['values'], env['quality']['state']
+        token = (values.get('BridgeRunId'), values.get('Sequence'),
+                 values.get('LastReceivedAt'), state)
+        with self.lock:
+            if token == self.last_history_token:
+                return
+            self.last_history_token = token
+            row = dict(observed_at=snap['read_at'], received_at=values.get('LastReceivedAt'),
+                       session=values.get('BridgeRunId'), sequence=values.get('Sequence'),
+                       quality=state, temperature_c=None, humidity_pct=None)
+            if state == 'fresh':
+                try:
+                    temp, humidity = float(values['AmbientTemperatureC']), float(values['RelativeHumidityPct'])
+                    if math.isfinite(temp) and math.isfinite(humidity):
+                        row.update(temperature_c=temp, humidity_pct=humidity)
+                except (ValueError, KeyError, TypeError):
+                    pass
+            self.history.append(row)
+
+    def history_loop(self):
+        while not self.stop.is_set():
+            self.record_history()
+            self.stop.wait(.5)
+
+    def history_rows(self):
+        with self.lock:
+            return list(self.history)
+
+    def history_csv(self):
+        output = io.StringIO(newline='')
+        writer = csv.DictWriter(output, fieldnames=['observed_at', 'received_at', 'session',
+            'sequence', 'quality', 'temperature_c', 'humidity_pct'])
+        writer.writeheader()
+        writer.writerows(self.history_rows())
+        return ('\ufeff' + output.getvalue()).encode('utf-8')
+
+
+def handler_for(api):
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == '/api/snapshot':
+                body = json.dumps(api.snapshot(), ensure_ascii=False, allow_nan=False).encode('utf-8')
+                content_type = 'application/json; charset=utf-8'
+            elif self.path == '/api/history' and hasattr(api, 'history_rows'):
+                body = json.dumps(api.history_rows(), allow_nan=False).encode('utf-8')
+                content_type = 'application/json; charset=utf-8'
+            elif self.path == '/history.csv' and hasattr(api, 'history_csv'):
+                body = api.history_csv()
+                content_type = 'text/csv; charset=utf-8'
+            elif self.path in ('/', '/index.html', '/app.js', '/style.css'):
+                name = 'index.html' if self.path == '/' else self.path[1:]
+                body = (ROOT / name).read_bytes()
+                content_type = {'html': 'text/html', 'js': 'text/javascript', 'css': 'text/css'}[name.split('.')[-1]]+'; charset=utf-8'
+            else:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header('Content-Type', content_type)
+            self.send_header('Content-Length', str(len(body)))
+            if self.path == '/history.csv':
+                self.send_header('Content-Disposition', 'attachment; filename="motor_c_history.csv"')
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.send_header('Content-Security-Policy', "default-src 'self'; connect-src 'self'; frame-ancestors 'none'")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self):
+            self.send_error(405, 'Read-only dashboard')
+
+        do_PUT = do_PATCH = do_DELETE = do_POST
+    return Handler
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--basyx', default='http://127.0.0.1:8082')
+    parser.add_argument('--port', type=int, default=8090)
+    parser.add_argument('--check', action='store_true', help='Print one real GET snapshot; no server')
+    args = parser.parse_args()
+    api = BaSyx(args.basyx)
+    if args.check:
+        result = api.snapshot()
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if all(x['ok'] for x in result['items'].values()) else 1
+    live = LiveDashboard(api)
+    server = ThreadingHTTPServer(('127.0.0.1', args.port), handler_for(live))
+    live.start()
+    print(f'Dashboard: http://127.0.0.1:{args.port} | BaSyx: {api.base} | GET only', flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+        live.close()
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
