@@ -49,3 +49,9 @@ python -B -m unittest discover -s .\02_C_Hardware_DHT11\ma_nguon -p "test_*.py"
 ```
 
 Không đưa mật khẩu, token, môi trường Python hoặc cấu hình cá nhân vào repo. Giữ NGUON_GOC.md ở các thư mục A/B và C để đối chiếu nguồn.
+
+
+## Cập nhật 05/12/2026
+
+[Bản hiện hành: C liên tục, dashboard/CSV và khởi động VS Code](03_ABC_Workspace_2026-12-05/README.md).
+Ngưỡng hiện hành: motor 3 giây, DHT 6 giây. Xem giới hạn và hướng dẫn chuyển máy trong README bản cập nhật.
