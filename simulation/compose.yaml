@@ -1,0 +1,52 @@
+# Local A/B simulation backend, adapted from the official BaSyx Go setup:
+# https://wiki.basyx.org/en/latest/content/user_documentation/basyx_components/go/aas_environment/setup.html
+# New isolated database; does not use the historical project's containers.
+name: iiot-simulation
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: simulation
+      POSTGRES_PASSWORD: local-simulation-only
+      POSTGRES_DB: basyxSimulation
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U simulation -d basyxSimulation"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - simulation_postgres:/var/lib/postgresql
+
+  basyx_configuration:
+    image: eclipsebasyx/basyxconfigurationservice-go:latest
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: simulation
+      POSTGRES_PASSWORD: local-simulation-only
+      POSTGRES_DBNAME: basyxSimulation
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  aas_environment:
+    image: eclipsebasyx/aasenvironment-go:latest
+    environment:
+      SERVER_PORT: 5004
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: simulation
+      POSTGRES_PASSWORD: local-simulation-only
+      POSTGRES_DBNAME: basyxSimulation
+      GENERAL_AASREGISTRYINTEGRATION: "true"
+      GENERAL_SUBMODELREGISTRYINTEGRATION: "true"
+      GENERAL_EXTERNALURL: http://127.0.0.1:8082
+      ABAC_ENABLED: "false"
+    ports:
+      - "127.0.0.1:8082:5004"
+    depends_on:
+      basyx_configuration:
+        condition: service_completed_successfully
+
+volumes:
+  simulation_postgres:
