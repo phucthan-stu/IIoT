@@ -1,0 +1,24 @@
+# Proposed only. Review container replacement before applying.
+# Existing stopped container must be retained under a backup name first.
+services:
+  broker:
+    container_name: motorc_mqtt-broker-1
+    image: eclipse-mosquitto@sha256:75d6662dee52c947dc9dd9c29f1d8d7ffef78ddaf38001caa09755681e8bbc98
+    pull_policy: never
+    ports:
+      - "127.0.0.1:1883:1883"
+    volumes:
+      - "E:/IIoT_AAS_Demo/MotorC_MQTT/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+      - mqtt_auth:/run/motorc-auth:ro
+      - mqtt_data:/mosquitto/data
+      - mqtt_log:/mosquitto/log
+volumes:
+  mqtt_auth:
+    external: true
+    name: motorc_mqtt_auth
+  mqtt_data:
+    external: true
+    name: 44f5652df0e2e0b25b451c992556891a59f692c81d2680ce070ca217c835a807
+  mqtt_log:
+    external: true
+    name: 0f5a9d9d41881e097d7d25132779368a1a126b2e2640b8bfc1b5e52f57a33f32
