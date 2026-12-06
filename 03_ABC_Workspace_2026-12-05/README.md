@@ -55,3 +55,10 @@ Snapshot công khai dùng `python` từ PATH và `project.example.json`. Sao ch�
 - 5 mục điều hướng; lịch sử A/B/C/DHT, biểu đồ, thống kê trên phần dữ liệu hiển thị và CSV theo thiết bị; ngưỡng DHT lưu trong SQLite và nhật ký cảnh báo.
 - 27 kiểm thử offline đạt. V1.3 đã được người dùng xác nhận chạy; V1.4 cần xác nhận giao diện/vận hành thật sau khi khởi động lại riêng task 17.
 - Dashboard nay có POST cấu hình ngưỡng local (Origin/token); không ghi AAS hoặc gửi lệnh motor. Chưa có tài khoản web. Các mô tả RAM-only/chưa có lịch sử A/B phía trên là lịch sử phiên bản cũ, được thay bằng hướng dẫn V1.4.
+
+
+## Dashboard V1.5 — bản hiện hành
+
+[Hướng dẫn kích hoạt đăng nhập và điều khiển web](dashboard/V1_5_CONTROL.md). Viewer đọc dữ liệu; operator gửi F/R/S và sửa ngưỡng. Bridge local chuyển lệnh tới chương trình C giữ COM3. Mật khẩu và token nằm ngoài repo. Các mô tả chưa có tài khoản/không gửi lệnh ở phiên bản cũ không còn áp dụng cho V1.5.
+
+29 kiểm thử dashboard/auth và 34 kiểm thử C/bridge đạt offline; cần nghiệm thu giao diện và motor thật sau khi khởi động lại task 16/17. Nội dung PPT trong docs đã cập nhật, ghi rõ giới hạn bằng chứng.

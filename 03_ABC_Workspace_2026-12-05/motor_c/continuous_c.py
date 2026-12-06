@@ -104,7 +104,9 @@ class Service:
     def __init__(self, port, log, control=False):
         self.port, self.log = port, log
         self.control = control
-        self.command_lock = threading.Lock()
+        self.command_lock = threading.RLock()
+        self.pending_web_id = None
+        self.command_results = {}
         self.serial_connected = False
         self.pending_command = None
         self.state = State()
@@ -182,7 +184,7 @@ class Service:
         client.connect_async('127.0.0.1', 1883, keepalive=15)
         client.loop_start()
 
-    def submit_command(self, text):
+    def submit_command(self, text, request_id=None):
         command = text.strip().lower()
         if command not in ('f', 'r', 's'):
             print('Use F, R or S then Enter.', flush=True)
@@ -195,21 +197,38 @@ class Service:
             if self.pending_command is not None and command != 's':
                 print('Command pending; try again after sent, or use S.', flush=True)
                 return False
+            if self.pending_web_id:
+                self.command_results[self.pending_web_id]['state']='cancelled'
+            self.pending_web_id=request_id
+            if request_id:
+                self.command_results[request_id]={'state':'queued','command':command}
             self.pending_command = (command, time.monotonic())
         return True
 
     def send_pending(self, device):
         with self.command_lock:
             pending, self.pending_command = self.pending_command, None
+            request_id, self.pending_web_id = self.pending_web_id, None
             if pending is None or self.stop.is_set():
+                if request_id:
+                    self.command_results[request_id]['state']='cancelled'
                 return
             command, created = pending
             if time.monotonic() - created > 1:
+                if request_id:
+                    self.command_results[request_id]['state']='expired'
                 print('Command expired; enter it again.', flush=True)
                 return
             # Firmware accepts lowercase single bytes. Never retry a failed write.
-            if device.write(command.encode('ascii')) != 1:
-                raise OSError('Incomplete Serial command write')
+            try:
+                if device.write(command.encode('ascii')) != 1:
+                    raise OSError('Incomplete Serial command write')
+            except OSError:
+                if request_id:
+                    self.command_results[request_id]['state']='uncertain'
+                raise
+            if request_id:
+                self.command_results[request_id]['state']='sent'
             self.log.event('command', {'kind':'sent', 'command':command})
             print('Sent '+command.upper()+'; check telemetry and motor for result.', flush=True)
 
@@ -249,11 +268,17 @@ class Service:
                 with self.command_lock:
                     self.serial_connected = False
                     self.pending_command = None
+                    if self.pending_web_id:
+                        self.command_results[self.pending_web_id]['state']='cancelled'
+                        self.pending_web_id=None
                 self.stop.wait(2)
             finally:
                 with self.command_lock:
                     self.serial_connected = False
                     self.pending_command = None
+                    if self.pending_web_id:
+                        self.command_results[self.pending_web_id]['state']='cancelled'
+                        self.pending_web_id=None
 
     def receive_loop(self):
         while not self.stop.is_set():
@@ -336,7 +361,11 @@ class Service:
 
     def run(self):
         self.preflight()
+        bridge = None
         try:
+            if self.control:
+                from web_control import start
+                bridge = start(self)
             self.mqtt_start()
             for target, args in ((self.serial_loop,()), (self.receive_loop,()),
                                  (self.writer,('motor',hardware_model)),
@@ -371,6 +400,9 @@ class Service:
             print('Stopping telemetry; no Serial command sent.', flush=True)
         finally:
             self.stop.set()
+            if bridge:
+                bridge.shutdown()
+                bridge.server_close()
             for thread in self.threads:
                 thread.join()
             if self.client is not None:

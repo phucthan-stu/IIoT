@@ -12,6 +12,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
 import secrets
+import os
+from http.cookies import SimpleCookie
+from operator_auth import OperatorAuth
 import threading
 import time
 from pathlib import Path
@@ -158,6 +161,8 @@ class LiveDashboard:
         self.store = store
         self.storage_error = None
         self.settings_token = secrets.token_urlsafe(32)
+        self.auth = OperatorAuth()
+
         self.lock = threading.Lock()
         self.stop = threading.Event()
         self.threads = []
@@ -281,6 +286,25 @@ class LiveDashboard:
 
 def handler_for(api):
     class Handler(BaseHTTPRequestHandler):
+        def session(self):
+            cookie=SimpleCookie()
+            try:
+                cookie.load(self.headers.get('Cookie',''))
+                return cookie['operator_session'].value if 'operator_session' in cookie else ''
+            except Exception:
+                return ''
+
+        def json_response(self, value, cookie=None):
+            body=json.dumps(value).encode()
+            self.send_response(200)
+            self.send_header('Content-Type','application/json')
+            self.send_header('Content-Length',str(len(body)))
+            self.send_header('Cache-Control','no-store')
+            if cookie is not None:
+                self.send_header('Set-Cookie','operator_session='+cookie+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+('3600' if cookie else '0'))
+            self.end_headers()
+            self.wfile.write(body)
+
         def do_GET(self):
             parsed = urllib.parse.urlsplit(self.path)
             route = parsed.path
@@ -295,6 +319,10 @@ def handler_for(api):
                 except (ValueError, OverflowError):
                     self.send_error(400, 'Invalid hours')
                     return
+            if self.path == '/api/session':
+                self.json_response({'role':'operator' if api.auth.valid(self.session()) else 'viewer',
+                                    'configured':api.auth.path.exists(),'csrf':api.settings_token})
+                return
             if self.path == '/api/snapshot':
                 body = json.dumps(api.snapshot(), ensure_ascii=False, allow_nan=False).encode('utf-8')
                 content_type = 'application/json; charset=utf-8'
@@ -318,7 +346,7 @@ def handler_for(api):
             elif route == '/history.csv' and hasattr(api, 'history_csv'):
                 body = api.history_csv(since)
                 content_type = 'text/csv; charset=utf-8'
-            elif self.path in ('/', '/index.html', '/app.js', '/workspace.js', '/style.css'):
+            elif self.path in ('/', '/index.html', '/app.js', '/workspace.js', '/control.js', '/style.css'):
                 name = 'index.html' if self.path == '/' else self.path[1:]
                 body = (ROOT / name).read_bytes()
                 content_type = {'html': 'text/html', 'js': 'text/javascript', 'css': 'text/css'}[name.split('.')[-1]]+'; charset=utf-8'
@@ -338,7 +366,7 @@ def handler_for(api):
             self.wfile.write(body)
 
         def do_POST(self):
-            if self.path != '/api/thresholds' or not getattr(api,'store',None):
+            if self.path not in ('/api/thresholds','/api/login','/api/logout','/api/control','/api/control-status') or not getattr(api,'store',None):
                 self.send_error(405, 'Unsupported write')
                 return
             host = self.headers.get('Host','')
@@ -351,9 +379,49 @@ def handler_for(api):
                 size = int(self.headers.get('Content-Length','0'))
                 if not 0 < size <= 1024 or self.headers.get('Content-Type') != 'application/json':
                     raise ValueError()
-                api.store.set_thresholds(json.loads(self.rfile.read(size)))
+                data=json.loads(self.rfile.read(size))
+                if not isinstance(data,dict):
+                    raise ValueError()
+                if self.path=='/api/login':
+                    password=data.get('password')
+                    if not isinstance(password,str):
+                        raise ValueError()
+                    token=api.auth.login(password)
+                    if token is None:
+                        self.send_error(401,'Login failed')
+                        return
+                    self.json_response({'role':'operator'},cookie=token)
+                    return
+                if self.path=='/api/logout':
+                    api.auth.logout(self.session())
+                    self.json_response({'role':'viewer'},cookie='')
+                    return
+                if not api.auth.valid(self.session()):
+                    self.send_error(403,'Operator login required')
+                    return
+                if self.path in ('/api/control','/api/control-status'):
+                    request_id=data.get('id','')
+                    if not isinstance(request_id,str) or len(request_id)!=32 or any(c not in '0123456789abcdef' for c in request_id):
+                        raise ValueError()
+                    if self.path=='/api/control' and data.get('command') not in ('f','r','s'):
+                        raise ValueError()
+                    try:
+                        path=Path(os.environ['LOCALAPPDATA'])/'IIoT_AAS_Demo'/'control_bridge.json'
+                        token=json.loads(path.read_text(encoding='utf-8'))['token']
+                        route='/command' if self.path=='/api/control' else '/status'
+                        request=urllib.request.Request('http://127.0.0.1:8091'+route,
+                            data=json.dumps(data).encode(),headers={'Content-Type':'application/json','X-Bridge-Token':token},method='POST')
+                        opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+                        with opener.open(request,timeout=3) as response:
+                            result=json.load(response)
+                    except (OSError,ValueError,KeyError):
+                        result={'id':request_id,'state':'unknown','detail':'Bridge unavailable or response lost; command not retried'}
+                    api.store.record_command(data.get('command'),request_id,result['state'])
+                    self.json_response(result)
+                    return
+                api.store.set_thresholds(data)
             except (ValueError, TypeError, UnicodeDecodeError):
-                self.send_error(400,'Invalid thresholds')
+                self.send_error(400,'Invalid request or login temporarily limited')
                 return
             self.send_response(204)
             self.send_header('Cache-Control','no-store')
@@ -381,7 +449,7 @@ def main():
     live = LiveDashboard(api, store)
     server = ThreadingHTTPServer(('127.0.0.1', args.port), handler_for(live))
     live.start()
-    print(f'Dashboard: http://127.0.0.1:{args.port} | BaSyx: {api.base} | GET only', flush=True)
+    print(f'Dashboard: http://127.0.0.1:{args.port} | BaSyx: {api.base} | Viewer / operator control', flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

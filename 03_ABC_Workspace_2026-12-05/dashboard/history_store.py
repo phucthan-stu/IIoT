@@ -40,6 +40,14 @@ class HistoryStore:
         with self.lock:
             return {'thresholds': dict(self.thresholds), 'states': dict(self.alert_states)}
 
+    def record_command(self, command, request_id, state):
+        from datetime import datetime, timezone
+        stamp=datetime.now(timezone.utc).isoformat()
+        event={'observed_at':stamp,'device':'C command','previous':command,
+               'state':state,'request_id':request_id,'actor':'operator'}
+        with self.lock, self.db:
+            self.db.execute('INSERT INTO events(stamp,body) VALUES (?,?)',(stamp,json.dumps(event)))
+
     def append(self, row, snapshot):
         with self.lock, self.db:
             if row is not None:

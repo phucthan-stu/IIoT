@@ -62,6 +62,16 @@ Phạm vi: mã nguồn, cách triển khai và kết quả; không lặp lại l
 
 **Đã có bằng chứng:** khởi động chung VS Code; C quay/dừng; stale/phục hồi; MQTT xác thực/ACL; V1.3 lưu lịch sử chạy được theo xác nhận người dùng.
 
-**Cần xác nhận tiếp:** giao diện/CSV/cảnh báo V1.4 trên máy thật. **Giới hạn:** chưa encoder, TLS, tài khoản web, lịch sử đầy đủ cấp thiết bị hay kiểm thử dài hạn; độ trễ môi trường còn để sau.
+**Cần xác nhận tiếp:** giao diện/CSV/cảnh báo V1.4 và đăng nhập/điều khiển web V1.5 trên máy thật. **Giới hạn:** chưa encoder, TLS, 2FA, quản lý nhiều tài khoản hay kiểm thử dài hạn; lịch sử là quan sát dashboard, không bảo đảm thu đủ mọi mẫu thiết bị; độ trễ môi trường còn để sau.
 
 **Câu kết:** Phần triển khai tạo một luồng giám sát thống nhất qua AAS cho nguồn khác giao thức, có phần cứng thật, phân biệt dữ liệu cũ và kiểm soát truy cập MQTT theo topic.
+
+## 9. Bổ sung phần mềm V1.5 — đăng nhập và điều khiển web
+
+**Chữ trên slide:** Viewer đọc dữ liệu/lịch sử/CSV. Operator đăng nhập để gửi F/R/S và sửa ngưỡng. Dashboard chuyển lệnh tới chương trình C đang giữ COM3 qua bridge local có token; không điều khiển qua MQTT.
+
+**Lời trình bày:** Mật khẩu web lưu dạng scrypt có salt ngoài repo. Phiên một giờ, cookie HttpOnly/SameSite; kiểm tra Origin và CSRF cho thao tác ghi. Lệnh có mã riêng, hết hạn nếu chờ quá một giây; S thay lệnh đang chờ. Mất phản hồi không tự gửi lại. Đã gửi Serial không đồng nghĩa motor thực hiện đúng vì chưa có encoder.
+
+**Bằng chứng hiện có:** 29 kiểm thử dashboard/auth và 34 kiểm thử C/bridge/mapping chạy offline đạt. Serial và HTTP bridge được giả lập trong test. Chưa nghiệm thu điều khiển web trên phần cứng; không dùng kết quả quay bằng terminal để thay bằng chứng web.
+
+**Hình cần bổ sung:** màn hình viewer, operator đăng nhập, F/R/S và video motor thật; thử viewer không được điều khiển. Phạm vi hiện tại là một operator trên máy local, chưa phải hệ thống tài khoản nhiều người hay triển khai Internet.
