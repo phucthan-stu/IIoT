@@ -21,8 +21,9 @@ function render(items){const cards=document.getElementById('cards');cards.replac
 let busy=false;let lastSuccess=0;
 async function refresh(){if(busy)return;busy=true;document.getElementById('refresh').disabled=true;try{
  const response=await fetch('/api/snapshot',{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();render(data.items);lastSuccess=Date.now();const count=Object.values(data.items).filter(x=>x.ok).length;
+ if(data.storage?.error)document.getElementById('connection').title='Lỗi lưu lịch sử: '+data.storage.error;else document.getElementById('connection').title='';
  document.getElementById('connection').textContent=`API BaSyx: đọc được ${count}/4 submodel · ${data.base_url}`;
- document.getElementById('read-time').textContent='Lần truy vấn: '+time(data.read_at)+' · Giao diện đọc bộ đệm mỗi 0,5 giây; A/B cập nhật chậm hơn C';
+ document.getElementById('read-time').textContent=(data.storage?.error?'LỖI LƯU LỊCH SỬ: '+data.storage.error+' · ':'')+'Lần truy vấn: '+time(data.read_at)+' · Giao diện đọc bộ đệm mỗi 0,5 giây; A/B cập nhật chậm hơn C';
  }catch(error){render({});document.getElementById('connection').textContent='Mất kết nối dashboard / API';document.getElementById('read-time').textContent='Lần phản hồi trước: '+(lastSuccess?time(lastSuccess):'chưa có')+' · '+error.message;
  }finally{busy=false;document.getElementById('refresh').disabled=false;}}
 document.getElementById('refresh').addEventListener('click',refresh);
@@ -30,11 +31,14 @@ async function poll(){await refresh();setTimeout(poll,500);}render({});poll();
 
 const historyPanel=el('section','card history-panel');
 historyPanel.append(el('h2','','Lịch sử môi trường tại C'));
-historyPanel.append(el('p','note','Tối đa 1.200 bản ghi quan sát từ khi mở server. Khoảng dữ liệu cũ/lỗi được ngắt nét; đây không phải toàn bộ mẫu cảm biến. Khởi động lại server sẽ xóa lịch sử chưa xuất.'));
+historyPanel.append(el('p','note','Lịch sử lưu trên máy qua các lần khởi động. Biểu đồ hiển thị tối đa 1.200 dòng mới nhất trong khoảng chọn; CSV xuất tối đa 100.000 dòng còn lưu. Đây là dữ liệu dashboard quan sát, không phải toàn bộ mẫu cảm biến.'));
 const exportLink=el('a','export-link','Xuất CSV');exportLink.href='/history.csv';historyPanel.append(exportLink);
+const rangeSelect=el('select');rangeSelect.setAttribute('aria-label','Khoảng thời gian');
+for(const [v,t] of [['1','1 giờ'],['6','6 giờ'],['24','24 giờ'],['168','7 ngày'],['0','Toàn bộ còn lưu']]){const o=el('option','',t);o.value=v;rangeSelect.append(o);}historyPanel.append(rangeSelect);
+const eventPanel=el('section','card');eventPanel.append(el('h2','','Nhật ký trạng thái'));const eventList=el('div');eventPanel.append(el('p','note','Thời điểm là lúc dashboard quan sát. A/B chỉ ghi khả năng đọc API, không xác nhận độ mới dữ liệu.'),eventList);historyPanel.after(eventPanel);
 const chartBox=el('div','grid');historyPanel.append(chartBox);
 const historyStatus=el('p','meta');historyPanel.append(historyStatus);
-document.getElementById('cards').after(historyPanel);
+document.getElementById('cards').after(historyPanel,eventPanel);
 function svgNode(tag,attrs){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;}
 function drawHistory(rows,field,title,color){
  const box=el('div','history-chart');box.append(el('h3','',title));
@@ -55,7 +59,9 @@ function drawHistory(rows,field,title,color){
  box.append(svg,el('p','meta',time(rows[0].observed_at)+' → '+time(rows[rows.length-1].observed_at)));return box;
 }
 async function loadHistory(){
- try{const response=await fetch('/api/history',{cache:'no-store',signal:AbortSignal.timeout(5000)});if(!response.ok)throw Error('HTTP '+response.status);const rows=await response.json();chartBox.replaceChildren(drawHistory(rows,'temperature_c','Nhiệt độ không khí (°C)','#166d83'),drawHistory(rows,'humidity_pct','Độ ẩm (%RH)','#91651b'));historyStatus.textContent=rows.length+' bản ghi · Trục thời gian: lúc dashboard quan sát';}
+ exportLink.href='/history.csv?hours='+rangeSelect.value;
+ try{const response=await fetch('/api/history?hours='+rangeSelect.value,{cache:'no-store',signal:AbortSignal.timeout(5000)});if(!response.ok)throw Error('HTTP '+response.status);const rows=await response.json();chartBox.replaceChildren(drawHistory(rows,'temperature_c','Nhiệt độ không khí (°C)','#166d83'),drawHistory(rows,'humidity_pct','Độ ẩm (%RH)','#91651b'));historyStatus.textContent=rows.length+' bản ghi · Trục thời gian: lúc dashboard quan sát';}
  catch(error){historyStatus.textContent='Không đọc được lịch sử: '+error.message;}
  finally{setTimeout(loadHistory,5000);}
-}loadHistory();
+ try{const r=await fetch('/api/events?hours='+rangeSelect.value,{cache:'no-store',signal:AbortSignal.timeout(5000)});if(!r.ok)throw Error('HTTP '+r.status);const events=await r.json();eventList.replaceChildren(...events.reverse().slice(0,50).map(e=>el('p','meta',time(e.observed_at)+' · '+e.device+' · '+(e.previous||'Bắt đầu quan sát')+' → '+e.state)));if(!events.length)eventList.append(el('p','meta','Chưa có sự kiện trong khoảng chọn.'));}catch(e){eventList.textContent='Không đọc được nhật ký: '+e.message;}
+}rangeSelect.addEventListener('change',()=>{exportLink.href='/history.csv?hours='+rangeSelect.value;historyStatus.textContent='Đang áp dụng bộ lọc, cập nhật trong 5 giây…';});loadHistory();

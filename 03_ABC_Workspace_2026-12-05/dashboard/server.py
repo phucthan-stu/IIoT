@@ -6,10 +6,15 @@ import csv
 import io
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
+from history_store import HistoryStore
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
+import secrets
+import os
+from http.cookies import SimpleCookie
+from operator_auth import OperatorAuth
 import threading
 import time
 from pathlib import Path
@@ -151,8 +156,13 @@ class BaSyx:
 
 class LiveDashboard:
     """Shared bounded cache. Browsers never trigger additional BaSyx reads."""
-    def __init__(self, api):
+    def __init__(self, api, store=None):
         self.api = api
+        self.store = store
+        self.storage_error = None
+        self.settings_token = secrets.token_urlsafe(32)
+        self.auth = OperatorAuth()
+
         self.lock = threading.Lock()
         self.stop = threading.Event()
         self.threads = []
@@ -202,6 +212,7 @@ class LiveDashboard:
         # Recompute age on every response; cached samples never gain freshness.
         result = self.api.evaluate(items)
         result['polling'] = 'shared-cache'
+        result['storage'] = {'persistent': self.store is not None, 'error': self.storage_error}
         return result
 
     def record_history(self):
@@ -210,6 +221,11 @@ class LiveDashboard:
         values, state = env['values'], env['quality']['state']
         token = (values.get('BridgeRunId'), values.get('Sequence'),
                  values.get('LastReceivedAt'), state)
+        if self.store:
+            try:
+                self.store.append(None, snap)
+            except Exception as exc:
+                self.storage_error = type(exc).__name__
         with self.lock:
             if token == self.last_history_token:
                 return
@@ -225,38 +241,112 @@ class LiveDashboard:
                 except (ValueError, KeyError, TypeError):
                     pass
             self.history.append(row)
+        if self.store:
+            try:
+                self.store.append(row, snap)
+                self.storage_error = None
+            except Exception as exc:
+                self.storage_error = type(exc).__name__
 
     def history_loop(self):
         while not self.stop.is_set():
             self.record_history()
             self.stop.wait(.5)
 
-    def history_rows(self):
+    def history_rows(self, since=None, limit=1200):
+        if self.store:
+            return self.store.rows(since=since, limit=limit)
         with self.lock:
-            return list(self.history)
+            return [r for r in self.history if not since or r['observed_at'] >= since][-limit:]
 
-    def history_csv(self):
+    def event_rows(self, since=None):
+        return self.store.rows('events', since, 200) if self.store else []
+
+    def device_rows(self, device, since=None, limit=1200):
+        return self.store.device_rows(device,since,limit) if self.store else []
+
+    def device_csv(self, device, since=None):
+        rows = self.device_rows(device,since,200000)
+        fields = sorted({k for row in rows for k in row['values']})
+        output = io.StringIO(newline='')
+        writer = csv.DictWriter(output,fieldnames=['observed_at','read_at','device','quality']+fields)
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({**row['values'], **{k:row[k] for k in ('observed_at','read_at','device','quality')}})
+        return ('\ufeff'+output.getvalue()).encode('utf-8')
+
+    def history_csv(self, since=None):
         output = io.StringIO(newline='')
         writer = csv.DictWriter(output, fieldnames=['observed_at', 'received_at', 'session',
             'sequence', 'quality', 'temperature_c', 'humidity_pct'])
         writer.writeheader()
-        writer.writerows(self.history_rows())
+        writer.writerows(self.history_rows(since, 100000))
         return ('\ufeff' + output.getvalue()).encode('utf-8')
 
 
 def handler_for(api):
     class Handler(BaseHTTPRequestHandler):
+        def session(self):
+            cookie=SimpleCookie()
+            try:
+                cookie.load(self.headers.get('Cookie',''))
+                return cookie['operator_session'].value if 'operator_session' in cookie else ''
+            except Exception:
+                return ''
+
+        def json_response(self, value, cookie=None):
+            body=json.dumps(value).encode()
+            self.send_response(200)
+            self.send_header('Content-Type','application/json')
+            self.send_header('Content-Length',str(len(body)))
+            self.send_header('Cache-Control','no-store')
+            if cookie is not None:
+                self.send_header('Set-Cookie','operator_session='+cookie+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+('3600' if cookie else '0'))
+            self.end_headers()
+            self.wfile.write(body)
+
         def do_GET(self):
+            parsed = urllib.parse.urlsplit(self.path)
+            route = parsed.path
+            since = None
+            if route in ('/api/history', '/api/events', '/history.csv', '/api/device-history', '/device.csv', '/api/alerts'):
+                try:
+                    hours = float(urllib.parse.parse_qs(parsed.query).get('hours', ['0'])[0])
+                    if not math.isfinite(hours) or not 0 <= hours <= 8760:
+                        raise ValueError()
+                    if hours:
+                        since = (datetime.now(timezone.utc)-timedelta(hours=hours)).isoformat()
+                except (ValueError, OverflowError):
+                    self.send_error(400, 'Invalid hours')
+                    return
+            if self.path == '/api/session':
+                self.json_response({'role':'operator' if api.auth.valid(self.session()) else 'viewer',
+                                    'configured':api.auth.path.exists(),'csrf':api.settings_token})
+                return
             if self.path == '/api/snapshot':
                 body = json.dumps(api.snapshot(), ensure_ascii=False, allow_nan=False).encode('utf-8')
                 content_type = 'application/json; charset=utf-8'
-            elif self.path == '/api/history' and hasattr(api, 'history_rows'):
-                body = json.dumps(api.history_rows(), allow_nan=False).encode('utf-8')
+            elif route in ('/api/device-history','/device.csv'):
+                device = urllib.parse.parse_qs(parsed.query).get('device',['DHT'])[0]
+                if device not in MODELS:
+                    self.send_error(400,'Invalid device')
+                    return
+                body = api.device_csv(device,since) if route == '/device.csv' else json.dumps(api.device_rows(device,since),allow_nan=False).encode('utf-8')
+                content_type = 'text/csv; charset=utf-8' if route == '/device.csv' else 'application/json; charset=utf-8'
+            elif route == '/api/alerts' and getattr(api,'store',None):
+                body = json.dumps({'current':api.store.alert_status(), 'events':api.store.rows('alerts',since,200),
+                                   'settings_token':api.settings_token},allow_nan=False).encode('utf-8')
                 content_type = 'application/json; charset=utf-8'
-            elif self.path == '/history.csv' and hasattr(api, 'history_csv'):
-                body = api.history_csv()
+            elif route == '/api/history' and hasattr(api, 'history_rows'):
+                body = json.dumps(api.history_rows(since), allow_nan=False).encode('utf-8')
+                content_type = 'application/json; charset=utf-8'
+            elif route == '/api/events' and hasattr(api, 'event_rows'):
+                body = json.dumps(api.event_rows(since), allow_nan=False).encode('utf-8')
+                content_type = 'application/json; charset=utf-8'
+            elif route == '/history.csv' and hasattr(api, 'history_csv'):
+                body = api.history_csv(since)
                 content_type = 'text/csv; charset=utf-8'
-            elif self.path in ('/', '/index.html', '/app.js', '/style.css'):
+            elif self.path in ('/', '/index.html', '/app.js', '/workspace.js', '/control.js', '/style.css'):
                 name = 'index.html' if self.path == '/' else self.path[1:]
                 body = (ROOT / name).read_bytes()
                 content_type = {'html': 'text/html', 'js': 'text/javascript', 'css': 'text/css'}[name.split('.')[-1]]+'; charset=utf-8'
@@ -266,8 +356,9 @@ def handler_for(api):
             self.send_response(200)
             self.send_header('Content-Type', content_type)
             self.send_header('Content-Length', str(len(body)))
-            if self.path == '/history.csv':
-                self.send_header('Content-Disposition', 'attachment; filename="motor_c_history.csv"')
+            if route in ('/history.csv','/device.csv'):
+                filename = 'motor_c_history.csv' if route == '/history.csv' else 'device_'+device+'.csv'
+                self.send_header('Content-Disposition', 'attachment; filename="'+filename+'"')
             self.send_header('Cache-Control', 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Content-Security-Policy', "default-src 'self'; connect-src 'self'; frame-ancestors 'none'")
@@ -275,9 +366,71 @@ def handler_for(api):
             self.wfile.write(body)
 
         def do_POST(self):
-            self.send_error(405, 'Read-only dashboard')
+            if self.path not in ('/api/thresholds','/api/login','/api/logout','/api/control','/api/control-status') or not getattr(api,'store',None):
+                self.send_error(405, 'Unsupported write')
+                return
+            host = self.headers.get('Host','')
+            allowed_hosts = {'127.0.0.1:'+str(self.server.server_port), 'localhost:'+str(self.server.server_port)}
+            if (host not in allowed_hosts or self.headers.get('Origin') != 'http://'+host
+                    or not secrets.compare_digest(self.headers.get('X-Settings-Token',''),api.settings_token)):
+                self.send_error(403)
+                return
+            try:
+                size = int(self.headers.get('Content-Length','0'))
+                if not 0 < size <= 1024 or self.headers.get('Content-Type') != 'application/json':
+                    raise ValueError()
+                data=json.loads(self.rfile.read(size))
+                if not isinstance(data,dict):
+                    raise ValueError()
+                if self.path=='/api/login':
+                    password=data.get('password')
+                    if not isinstance(password,str):
+                        raise ValueError()
+                    token=api.auth.login(password)
+                    if token is None:
+                        self.send_error(401,'Login failed')
+                        return
+                    self.json_response({'role':'operator'},cookie=token)
+                    return
+                if self.path=='/api/logout':
+                    api.auth.logout(self.session())
+                    self.json_response({'role':'viewer'},cookie='')
+                    return
+                if not api.auth.valid(self.session()):
+                    self.send_error(403,'Operator login required')
+                    return
+                if self.path in ('/api/control','/api/control-status'):
+                    request_id=data.get('id','')
+                    if not isinstance(request_id,str) or len(request_id)!=32 or any(c not in '0123456789abcdef' for c in request_id):
+                        raise ValueError()
+                    if self.path=='/api/control' and data.get('command') not in ('f','r','s'):
+                        raise ValueError()
+                    try:
+                        path=Path(os.environ['LOCALAPPDATA'])/'IIoT_AAS_Demo'/'control_bridge.json'
+                        token=json.loads(path.read_text(encoding='utf-8'))['token']
+                        route='/command' if self.path=='/api/control' else '/status'
+                        request=urllib.request.Request('http://127.0.0.1:8091'+route,
+                            data=json.dumps(data).encode(),headers={'Content-Type':'application/json','X-Bridge-Token':token},method='POST')
+                        opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+                        with opener.open(request,timeout=3) as response:
+                            result=json.load(response)
+                    except (OSError,ValueError,KeyError):
+                        result={'id':request_id,'state':'unknown','detail':'Bridge unavailable or response lost; command not retried'}
+                    api.store.record_command(data.get('command'),request_id,result['state'])
+                    self.json_response(result)
+                    return
+                api.store.set_thresholds(data)
+            except (ValueError, TypeError, UnicodeDecodeError):
+                self.send_error(400,'Invalid request or login temporarily limited')
+                return
+            self.send_response(204)
+            self.send_header('Cache-Control','no-store')
+            self.end_headers()
 
-        do_PUT = do_PATCH = do_DELETE = do_POST
+        def do_PUT(self):
+            self.send_error(405)
+
+        do_PATCH = do_DELETE = do_PUT
     return Handler
 
 
@@ -292,10 +445,11 @@ def main():
         result = api.snapshot()
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0 if all(x['ok'] for x in result['items'].values()) else 1
-    live = LiveDashboard(api)
+    store = HistoryStore(ROOT / 'data' / 'history.sqlite3')
+    live = LiveDashboard(api, store)
     server = ThreadingHTTPServer(('127.0.0.1', args.port), handler_for(live))
     live.start()
-    print(f'Dashboard: http://127.0.0.1:{args.port} | BaSyx: {api.base} | GET only', flush=True)
+    print(f'Dashboard: http://127.0.0.1:{args.port} | BaSyx: {api.base} | Viewer / operator control', flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -303,6 +457,7 @@ def main():
     finally:
         server.server_close()
         live.close()
+        store.close()
     return 0
 
 

@@ -21,7 +21,7 @@ Snapshot lấy từ gói bàn giao ngày 25/11/2026. Giữ cấu trúc thư mụ
 - Bộ đếm bước phản ánh lệnh đã phát; không có encoder để xác nhận góc/tốc độ cơ khí.
 - DHT11 đọc khi motor nghỉ; khi motor chạy, telemetry có thể mang số đo gần nhất cùng thông tin thời điểm.
 - Fresh/stale diễn tả độ mới dữ liệu, không chứng minh thiết bị đang quay.
-- Cấu hình local chưa có xác thực/TLS end-to-end.
+- Bản cập nhật 06/12/2026 đã kiểm thử xác thực và ACL MQTT; chưa có TLS end-to-end.
 - Dashboard/web chưa có trong snapshot này.
 
 ## Chạy trên máy khác
@@ -55,3 +55,8 @@ Không đưa mật khẩu, token, môi trường Python hoặc cấu hình cá n
 
 [Bản hiện hành: C liên tục, dashboard/CSV và khởi động VS Code](03_ABC_Workspace_2026-12-05/README.md).
 Ngưỡng hiện hành: motor 3 giây, DHT 6 giây. Xem giới hạn và hướng dẫn chuyển máy trong README bản cập nhật.
+
+
+## Bảo mật MQTT — cập nhật 06/12/2026
+
+Đã kiểm thử tài khoản và quyền đọc/ghi topic trên broker thật. Xem [hướng dẫn và kết quả](03_ABC_Workspace_2026-12-05/docs/MQTT_SECURITY_2026-12-06.md). Hai JSON bằng chứng được lưu trong `03_ABC_Workspace_2026-12-05/evidence/mqtt-security/`. Tài khoản kiểm thử đã được thu hồi theo output thao tác của người dùng. Chưa triển khai TLS.

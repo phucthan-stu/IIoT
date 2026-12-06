@@ -24,6 +24,24 @@ def received(state,index=1,now=100,**kwargs):
 
 
 class Tests(unittest.TestCase):
+    def test_web_command_stop_replacement_and_uncertain_no_retry(self):
+        from unittest.mock import MagicMock
+        service=Service('FAKE_COM',Sink(),control=True)
+        service.serial_connected=True
+        device=MagicMock();device.write.return_value=1
+        service.submit_command('f',request_id='a'*32)
+        service.submit_command('s',request_id='b'*32)
+        self.assertEqual(service.command_results['a'*32]['state'],'cancelled')
+        service.send_pending(device)
+        self.assertEqual(service.command_results['b'*32]['state'],'sent')
+        service.submit_command('r',request_id='c'*32)
+        device.write.side_effect=OSError('synthetic disconnect')
+        with self.assertRaises(OSError):
+            service.send_pending(device)
+        self.assertEqual(service.command_results['c'*32]['state'],'uncertain')
+        service.send_pending(device)
+        self.assertEqual(device.write.call_count,2)
+
     def test_control_normalizes_and_stop_replaces_motion(self):
         from unittest.mock import MagicMock
         service=Service('FAKE_COM',Sink(),control=True)
