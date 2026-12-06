@@ -46,3 +46,12 @@ Snapshot công khai dùng `python` từ PATH và `project.example.json`. Sao ch�
 ## Dashboard V1.3
 
 [Lịch sử bền vững, bộ lọc thời gian, CSV và nhật ký trạng thái](dashboard/V1_3_HISTORY.md). 25 kiểm thử offline đạt; cần khởi động lại riêng task 17 để áp dụng trên máy demo. Không đưa database cá nhân lên Git.
+
+
+## Dashboard V1.4 — bản nâng cấp hiện hành
+
+- [Hướng dẫn giao diện, lịch sử thiết bị và cảnh báo](dashboard/V1_4_WORKSPACE.md).
+- [Nội dung triển khai dành cho nhóm làm PPT](docs/NOI_DUNG_TRIEN_KHAI_CHO_PPT.md), không lặp phần lý thuyết.
+- 5 mục điều hướng; lịch sử A/B/C/DHT, biểu đồ, thống kê trên phần dữ liệu hiển thị và CSV theo thiết bị; ngưỡng DHT lưu trong SQLite và nhật ký cảnh báo.
+- 27 kiểm thử offline đạt. V1.3 đã được người dùng xác nhận chạy; V1.4 cần xác nhận giao diện/vận hành thật sau khi khởi động lại riêng task 17.
+- Dashboard nay có POST cấu hình ngưỡng local (Origin/token); không ghi AAS hoặc gửi lệnh motor. Chưa có tài khoản web. Các mô tả RAM-only/chưa có lịch sử A/B phía trên là lịch sử phiên bản cũ, được thay bằng hướng dẫn V1.4.

@@ -11,6 +11,7 @@ from history_store import HistoryStore
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
+import secrets
 import threading
 import time
 from pathlib import Path
@@ -156,6 +157,7 @@ class LiveDashboard:
         self.api = api
         self.store = store
         self.storage_error = None
+        self.settings_token = secrets.token_urlsafe(32)
         self.lock = threading.Lock()
         self.stop = threading.Event()
         self.threads = []
@@ -255,6 +257,19 @@ class LiveDashboard:
     def event_rows(self, since=None):
         return self.store.rows('events', since, 200) if self.store else []
 
+    def device_rows(self, device, since=None, limit=1200):
+        return self.store.device_rows(device,since,limit) if self.store else []
+
+    def device_csv(self, device, since=None):
+        rows = self.device_rows(device,since,200000)
+        fields = sorted({k for row in rows for k in row['values']})
+        output = io.StringIO(newline='')
+        writer = csv.DictWriter(output,fieldnames=['observed_at','read_at','device','quality']+fields)
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({**row['values'], **{k:row[k] for k in ('observed_at','read_at','device','quality')}})
+        return ('\ufeff'+output.getvalue()).encode('utf-8')
+
     def history_csv(self, since=None):
         output = io.StringIO(newline='')
         writer = csv.DictWriter(output, fieldnames=['observed_at', 'received_at', 'session',
@@ -270,7 +285,7 @@ def handler_for(api):
             parsed = urllib.parse.urlsplit(self.path)
             route = parsed.path
             since = None
-            if route in ('/api/history', '/api/events', '/history.csv'):
+            if route in ('/api/history', '/api/events', '/history.csv', '/api/device-history', '/device.csv', '/api/alerts'):
                 try:
                     hours = float(urllib.parse.parse_qs(parsed.query).get('hours', ['0'])[0])
                     if not math.isfinite(hours) or not 0 <= hours <= 8760:
@@ -283,6 +298,17 @@ def handler_for(api):
             if self.path == '/api/snapshot':
                 body = json.dumps(api.snapshot(), ensure_ascii=False, allow_nan=False).encode('utf-8')
                 content_type = 'application/json; charset=utf-8'
+            elif route in ('/api/device-history','/device.csv'):
+                device = urllib.parse.parse_qs(parsed.query).get('device',['DHT'])[0]
+                if device not in MODELS:
+                    self.send_error(400,'Invalid device')
+                    return
+                body = api.device_csv(device,since) if route == '/device.csv' else json.dumps(api.device_rows(device,since),allow_nan=False).encode('utf-8')
+                content_type = 'text/csv; charset=utf-8' if route == '/device.csv' else 'application/json; charset=utf-8'
+            elif route == '/api/alerts' and getattr(api,'store',None):
+                body = json.dumps({'current':api.store.alert_status(), 'events':api.store.rows('alerts',since,200),
+                                   'settings_token':api.settings_token},allow_nan=False).encode('utf-8')
+                content_type = 'application/json; charset=utf-8'
             elif route == '/api/history' and hasattr(api, 'history_rows'):
                 body = json.dumps(api.history_rows(since), allow_nan=False).encode('utf-8')
                 content_type = 'application/json; charset=utf-8'
@@ -292,7 +318,7 @@ def handler_for(api):
             elif route == '/history.csv' and hasattr(api, 'history_csv'):
                 body = api.history_csv(since)
                 content_type = 'text/csv; charset=utf-8'
-            elif self.path in ('/', '/index.html', '/app.js', '/style.css'):
+            elif self.path in ('/', '/index.html', '/app.js', '/workspace.js', '/style.css'):
                 name = 'index.html' if self.path == '/' else self.path[1:]
                 body = (ROOT / name).read_bytes()
                 content_type = {'html': 'text/html', 'js': 'text/javascript', 'css': 'text/css'}[name.split('.')[-1]]+'; charset=utf-8'
@@ -302,8 +328,9 @@ def handler_for(api):
             self.send_response(200)
             self.send_header('Content-Type', content_type)
             self.send_header('Content-Length', str(len(body)))
-            if route == '/history.csv':
-                self.send_header('Content-Disposition', 'attachment; filename="motor_c_history.csv"')
+            if route in ('/history.csv','/device.csv'):
+                filename = 'motor_c_history.csv' if route == '/history.csv' else 'device_'+device+'.csv'
+                self.send_header('Content-Disposition', 'attachment; filename="'+filename+'"')
             self.send_header('Cache-Control', 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Content-Security-Policy', "default-src 'self'; connect-src 'self'; frame-ancestors 'none'")
@@ -311,9 +338,31 @@ def handler_for(api):
             self.wfile.write(body)
 
         def do_POST(self):
-            self.send_error(405, 'Read-only dashboard')
+            if self.path != '/api/thresholds' or not getattr(api,'store',None):
+                self.send_error(405, 'Unsupported write')
+                return
+            host = self.headers.get('Host','')
+            allowed_hosts = {'127.0.0.1:'+str(self.server.server_port), 'localhost:'+str(self.server.server_port)}
+            if (host not in allowed_hosts or self.headers.get('Origin') != 'http://'+host
+                    or not secrets.compare_digest(self.headers.get('X-Settings-Token',''),api.settings_token)):
+                self.send_error(403)
+                return
+            try:
+                size = int(self.headers.get('Content-Length','0'))
+                if not 0 < size <= 1024 or self.headers.get('Content-Type') != 'application/json':
+                    raise ValueError()
+                api.store.set_thresholds(json.loads(self.rfile.read(size)))
+            except (ValueError, TypeError, UnicodeDecodeError):
+                self.send_error(400,'Invalid thresholds')
+                return
+            self.send_response(204)
+            self.send_header('Cache-Control','no-store')
+            self.end_headers()
 
-        do_PUT = do_PATCH = do_DELETE = do_POST
+        def do_PUT(self):
+            self.send_error(405)
+
+        do_PATCH = do_DELETE = do_PUT
     return Handler
 
 

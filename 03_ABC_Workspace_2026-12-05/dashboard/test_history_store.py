@@ -35,6 +35,36 @@ class StoreTests(unittest.TestCase):
                 s.rows('secrets')
             s.close()
 
+    def test_alerts_require_fresh_data_and_survive_restart(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/'history.db'
+            s=HistoryStore(path)
+            s.set_thresholds({'temperature_c':30,'humidity_pct':None})
+            snap={'read_at':'2026-12-06T12:00:00+00:00','items':{'DHT':{
+                'ok':True,'read_at':'2026-12-06T12:00:00+00:00',
+                'quality':{'state':'fresh'},'values':{'AmbientTemperatureC':'31','RelativeHumidityPct':'60'}}}}
+            s.append(None,snap)
+            s.append(None,snap)
+            self.assertEqual(len(s.device_rows('DHT')),1)
+            self.assertEqual(s.alert_status()['states']['temperature_c'],'high')
+            snap['items']['DHT']['quality']['state']='stale'
+            s.append(None,snap)
+            self.assertEqual(s.alert_status()['states']['temperature_c'],'unknown')
+            self.assertEqual(s.rows('alerts')[-1]['state'],'unknown')
+            snap['items']['DHT']['quality']['state']='fresh'
+            snap['items']['DHT']['values']['AmbientTemperatureC']='29'
+            s.append(None,snap)
+            self.assertEqual(s.alert_status()['states']['temperature_c'],'normal')
+            s.close()
+            s=HistoryStore(path)
+            self.assertEqual(s.alert_status()['thresholds']['temperature_c'],30)
+            self.assertEqual(len(s.device_rows('DHT')),3)
+            self.assertEqual(s.rows('alerts')[-1]['state'],'normal')
+            for invalid in (True, float('nan'), -1, 51):
+                with self.assertRaises(ValueError):
+                    s.set_thresholds({'temperature_c':invalid,'humidity_pct':None})
+            s.close()
+
 
 if __name__ == '__main__':
     unittest.main()
