@@ -1,11 +1,12 @@
-"""Workspace orchestration only. No changes to Duong's adapter or historical evidence."""
+"""Local simulation launcher; owns only the processes started by this workspace."""
 import asyncio, ctypes, hashlib, json, msvcrt, os, runpy, socket, subprocess, sys, threading, time, uuid
 from ctypes import wintypes as W
 from pathlib import Path
+from workspace_config import configuration
 ROOT = Path(__file__).resolve().parent
-C = json.loads((ROOT/'project.json').read_text(encoding='utf-8'))
+C = configuration()
 STATE = ROOT/'state'
-SERVICES = ('a', 'b', 'sync', 'recovery')
+SERVICES = ('a', 'b', 'sync', 'dashboard')
 STATE.mkdir(exist_ok=True)
 sys.dont_write_bytecode = True
 sys.path.append(C['borrow'])
@@ -72,33 +73,50 @@ def wait(label, fn, seconds=45):
     raise RuntimeError(label+' not ready: '+str(last))
 
 def paths():
-    for name,path in C.items():
-        if not Path(path).exists(): raise RuntimeError('Missing '+name+': '+path)
-    for name in ('docker-compose.yml','docker-compose.override.yml','basyx-infra.yml'):
-        assert (Path(C['basyx'])/name).is_file(), name
-    assert Path(sys.executable).resolve()==Path(C['python']).resolve(), 'Wrong Python'
-    hashes=json.loads((Path(C['evidence'])/'sync-duong-2026-11-17/source-hashes.json').read_text())
-    for name,h in hashes.items():
-        assert hashlib.sha256((Path(C['source'])/name).read_bytes()).hexdigest()==h, 'Source changed: '+name
+    for name in ('python', 'source', 'compose'):
+        if not Path(C[name]).exists(): raise RuntimeError('Missing '+name+': '+C[name])
+    if Path(sys.executable).resolve()!=Path(C['python']).resolve():
+        raise RuntimeError('Run using the project Python: '+C['python'])
+    for name in ('motor_a_modbus.py','motor_b_opcua.py','aas_sync.py','aas_bootstrap.py','aas_http.py'):
+        if not (Path(C['source'])/name).is_file(): raise RuntimeError('Missing A/B source: '+name)
     import requests,pymodbus,asyncua
     actual=(requests.__version__,pymodbus.__version__,asyncua.__version__)
     assert actual==('2.32.3','3.11.0','1.1.8'), actual
     print('Python:',sys.version.split()[0],sys.executable,'; libraries:',actual,flush=True)
-    print('Paths and original source hashes OK.',flush=True)
+    print('Local workspace paths and dependencies OK.',flush=True)
 
 def docker(*args):
-    r=subprocess.run(['docker',*args],capture_output=True,text=True,timeout=30)
+    r=subprocess.run([docker_executable(),*args],capture_output=True,text=True,timeout=30)
     if r.returncode: raise RuntimeError('Docker unavailable / command failed. Open Docker Desktop and wait for Engine ready.\n'+r.stderr)
     return r.stdout
 
+
+def docker_executable():
+    import shutil
+    found = shutil.which('docker')
+    if found: return found
+    for base in (Path(os.environ.get('LOCALAPPDATA',''))/'Programs'/'DockerDesktop',
+                 Path(os.environ.get('ProgramFiles','C:/Program Files'))/'Docker'/'Docker'):
+        candidate=base/'resources'/'bin'/'docker.exe'
+        if candidate.is_file(): return str(candidate)
+    raise RuntimeError('Docker CLI not found. Install/open Docker Desktop.')
+
+
+def compose(*args):
+    result=subprocess.run([docker_executable(),'compose','-f',C['compose'],*args],timeout=180)
+    if result.returncode: raise RuntimeError('Simulation Compose failed; inspect output above')
+
 def containers():
-    expected=json.loads(Path(C['runtime']).read_text(encoding='utf-8-sig'))['Containers']
     result={}
-    for old in expected:
-        obj=json.loads(docker('inspect',old['Name']))[0]
-        assert obj['Id']==old['ContainerId'] and obj['Image']==old['ImageId'], 'Container/image differs: '+old['Name']
-        assert obj['Mounts']==old['Mounts'], 'Mount differs: '+old['Name']
-        result[old['Name']]=obj
+    ids=docker('compose','-f',C['compose'],'ps','-a','-q').split()
+    for identifier in ids:
+        obj=json.loads(docker('inspect',identifier))[0]
+        labels=obj['Config'].get('Labels') or {}
+        if labels.get('com.docker.compose.project')!='iiot-simulation':
+            raise RuntimeError('Unexpected Compose project')
+        result[labels.get('com.docker.compose.service')]=obj
+    if set(result)!={'postgres','basyx_configuration','aas_environment'}:
+        raise RuntimeError('Simulation containers missing. Run demo.py basyx first.')
     return result
 
 def models():
@@ -131,26 +149,7 @@ def no_external_writer():
     assert int(r.stdout.strip())==0, 'Another sync/recovery process is running outside this task. Inspect and stop its own terminal first.'
 
 def prepare_recovery():
-    dest=ROOT/'runs'/('recovery-'+time.strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:6])
-    dest.mkdir(parents=True)
-    old=Path(C['evidence'])/'recovery-duong-2026-11-17'
-    for name in ('run_recovery.py','controller.py','analyze_evidence.py'):
-        text=(old/name).read_text(encoding='utf-8')
-        if name=='run_recovery.py':
-            lines=text.splitlines()
-            lines=[('SOURCE=pathlib.Path('+repr(C['source'])+')') if line.startswith('SOURCE=') else ('BORROW=pathlib.Path('+repr(C['borrow'])+')') if line.startswith('BORROW=') else line for line in lines]
-            text='\n'.join(lines)+'\n'
-        if name=='analyze_evidence.py':
-            text='\n'.join(('source=Path('+repr(C['source'])+')') if line.startswith('source=Path(') else line for line in text.splitlines())+'\n'
-        # Only relocate the runner output and baseline reference. Application
-        # source and tested recovery logic remain unchanged.
-        if name=='controller.py':
-            needle="ROOT.parent/'sync-duong-2026-11-17'/'source-hashes.json'"
-            assert text.count(needle)==1
-            text=text.replace(needle,'pathlib.Path('+repr(str(Path(C['evidence'])/'sync-duong-2026-11-17/source-hashes.json'))+')')
-        (dest/name).write_text(text,encoding='utf-8')
-    (dest/'workspace-run.json').write_text(json.dumps({'status':'PREPARED','historical_runner':str(old),'source':C['source']},indent=2))
-    return dest
+    raise RuntimeError('Historical recovery requires the original external evidence. Use the manual stop/restart scenario in docs/HUONG_DAN_CHAY_MO_PHONG_AB.md.')
 
 def child(mode, target):
     if sys.stdin.readline().strip()!='GO': return
@@ -167,6 +166,7 @@ def child(mode, target):
         independent=json.loads((Path(target).parent/'independent-validation.json').read_text())
         assert report['passed'] and independent['all_passed'], 'Recovery FAIL; inspect run folder'
     else:
+        sys.path.insert(0,str(Path(target).parent))
         sys.argv=[target]; runpy.run_path(target,run_name='__main__')
 
 def forward_output(stream):
@@ -198,6 +198,8 @@ def launch(mode):
             wait('OPC UA B protocol',lambda:source_ready('b'),30)
         if mode=='recovery':
             free(15020); free(4840); folder=prepare_recovery(); target=folder/'run_recovery.py'
+        elif mode=='dashboard':
+            free(8090); target=ROOT/'dashboard'/'server.py'
         else: target=Path(C['source'])/{'a':'motor_a_modbus.py','b':'motor_b_opcua.py','sync':'aas_sync.py'}[mode]
         if stop.exists(): raise RuntimeError('Cancelled before launch')
         job=Job()
@@ -224,7 +226,7 @@ def launch(mode):
 def stop_all():
     gate=Lock('admission')
     try:
-        active=[s for s in ('sync','recovery','a','b') if busy(s)]
+        active=[s for s in ('sync','a','b','dashboard') if busy(s)]
         for s in active: (STATE/(s+'.stop')).write_text('stop project-owned job')
     finally: gate.close()
     wait('Project tasks stopped',lambda:not any(busy(s) for s in active),70)
@@ -246,32 +248,33 @@ def selftest():
     print('PASS: child stdout/stderr capture, duplicate lock, release, owned-process Job cleanup. No demo services started.')
 
 def main():
+    if len(sys.argv)<2: raise ValueError('Expected check, basyx, a, b, sync, dashboard, stop, selftest or viewer')
     action=sys.argv[1]
     if action=='_child': return child(sys.argv[2],sys.argv[3])
     if action in SERVICES: return launch(action)
     if action=='stop': return stop_all()
     if action=='selftest': return selftest()
+    if action=='recovery': return prepare_recovery()
     paths()
     if action=='check':
         print('Docker server:',docker('version','--format','{{.Server.Version}}').strip())
         for name,c in containers().items(): print(name,c['State']['Status'])
-        for port in (15020,4840,8082,3000):
+        for port in (15020,4840,8082,8090):
             with socket.socket() as s: s.settimeout(.5); print('Port',port,'LISTEN' if s.connect_ex(('127.0.0.1',port))==0 else 'CLOSED')
         models(); print('BaSyx models OK')
     elif action=='basyx':
         lock=Lock('basyx')
         try:
-            cs=containers() # Validate ALL identities before any start
-            for name in ('postgres_db','aas-environment','aas-web-ui'):
-                if not cs[name]['State']['Running']: print(docker('start',name))
-                if name=='postgres_db':
-                    wait('PostgreSQL healthy',lambda:json.loads(docker('inspect',name))[0]['State'].get('Health',{}).get('Status')=='healthy',60)
-                elif name=='aas-environment': wait('AAS API',lambda:get('http://127.0.0.1:8082/submodels'))
-                else: wait('AAS Viewer',lambda:get('http://127.0.0.1:3000/aasviewer'))
-            print('BaSyx ready. No pull/build/recreate; configuration container untouched.')
+            compose('up','-d')
+            wait('BaSyx health',lambda:get('http://127.0.0.1:8082/health').json().get('status')=='UP',120)
+            # Original bootstrap checks metadata on existing IDs and creates missing models.
+            import aas_bootstrap
+            aas_bootstrap.main()
+            models()
+            print('Simulation BaSyx and A/B models ready. MQTT/Serial not started.')
         finally: lock.close()
     elif action=='viewer':
-        get('http://127.0.0.1:3000/aasviewer'); os.startfile('http://127.0.0.1:3000/aasviewer')
+        get('http://127.0.0.1:8090'); os.startfile('http://127.0.0.1:8090')
     else: raise ValueError(action)
 
 if __name__=='__main__':

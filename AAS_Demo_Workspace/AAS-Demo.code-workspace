@@ -3,34 +3,17 @@
     {
       "name": "Dieu khien demo",
       "path": "."
-    },
-    {
-      "name": "Ma Duong - ban goc",
-      "path": "C:/Users/Admin/Documents/IoT/AAS_Digital_Twin_Windows_Bao_mat_Hoan_chinh/AAS_Windows_Bao_mat_2026/demo"
-    },
-    {
-      "name": "BaSyx - cau hinh hien co",
-      "path": "E:/IIoT_AAS_Demo/BaSyx"
-    },
-    {
-      "name": "Bang chung da nghiem thu",
-      "path": "C:/Users/Admin/Documents/ChatGPT/IoT/evidence"
     }
   ],
   "settings": {
-    "python.defaultInterpreterPath": "C:/Users/Admin/IIoT_AAS_Demo/.venv312/Scripts/python.exe",
-    "files.autoSave": "off",
+    "python.defaultInterpreterPath": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
     "task.allowAutomaticTasks": "off",
-    "files.readonlyInclude": {
-      "C:/Users/Admin/Documents/IoT/AAS_Digital_Twin_Windows_Bao_mat_Hoan_chinh/AAS_Windows_Bao_mat_2026/demo/**": true,
-      "E:/IIoT_AAS_Demo/BaSyx/**": true,
-      "C:/Users/Admin/Documents/ChatGPT/IoT/evidence/**": true
-    },
     "files.exclude": {
       "**/__pycache__": true
     },
     "search.exclude": {
-      "**/state/**": true
+      "**/state/**": true,
+      "**/runs/**": true
     }
   },
   "tasks": {
@@ -39,7 +22,7 @@
       {
         "label": "01 - Kiem tra moi truong",
         "type": "process",
-        "command": "C:/Users/Admin/IIoT_AAS_Demo/.venv312/Scripts/python.exe",
+        "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
         "args": [
           "-B",
           "${workspaceFolder:Dieu khien demo}/demo.py",
@@ -56,8 +39,7 @@
         "presentation": {
           "reveal": "always",
           "panel": "dedicated",
-          "clear": false,
-          "showReuseMessage": true
+          "clear": false
         },
         "runOptions": {
           "instanceLimit": 1
@@ -65,9 +47,9 @@
         "problemMatcher": []
       },
       {
-        "label": "02 - Khoi dong BaSyx hien co",
+        "label": "02 - Khoi dong BaSyx mo phong",
         "type": "process",
-        "command": "C:/Users/Admin/IIoT_AAS_Demo/.venv312/Scripts/python.exe",
+        "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
         "args": [
           "-B",
           "${workspaceFolder:Dieu khien demo}/demo.py",
@@ -84,8 +66,7 @@
         "presentation": {
           "reveal": "always",
           "panel": "dedicated",
-          "clear": false,
-          "showReuseMessage": true
+          "clear": false
         },
         "runOptions": {
           "instanceLimit": 1
@@ -95,7 +76,7 @@
       {
         "label": "03 - Simulator A - Modbus",
         "type": "process",
-        "command": "C:/Users/Admin/IIoT_AAS_Demo/.venv312/Scripts/python.exe",
+        "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
         "args": [
           "-B",
           "${workspaceFolder:Dieu khien demo}/demo.py",
@@ -112,21 +93,20 @@
         "presentation": {
           "reveal": "always",
           "panel": "dedicated",
-          "clear": false,
-          "showReuseMessage": true
+          "clear": false
         },
         "runOptions": {
           "instanceLimit": 1
         },
         "problemMatcher": [],
         "dependsOn": [
-          "15 - Chuan bi Docker BaSyx MQTT"
+          "15 - Chuan bi Docker BaSyx"
         ]
       },
       {
         "label": "04 - Simulator B - OPC UA",
         "type": "process",
-        "command": "C:/Users/Admin/IIoT_AAS_Demo/.venv312/Scripts/python.exe",
+        "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
         "args": [
           "-B",
           "${workspaceFolder:Dieu khien demo}/demo.py",
@@ -143,21 +123,20 @@
         "presentation": {
           "reveal": "always",
           "panel": "dedicated",
-          "clear": false,
-          "showReuseMessage": true
+          "clear": false
         },
         "runOptions": {
           "instanceLimit": 1
         },
         "problemMatcher": [],
         "dependsOn": [
-          "15 - Chuan bi Docker BaSyx MQTT"
+          "15 - Chuan bi Docker BaSyx"
         ]
       },
       {
-        "label": "05 - Sync - ghi hai Submodel Duong",
+        "label": "05 - Sync A B",
         "type": "process",
-        "command": "C:/Users/Admin/IIoT_AAS_Demo/.venv312/Scripts/python.exe",
+        "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
         "args": [
           "-B",
           "${workspaceFolder:Dieu khien demo}/demo.py",
@@ -174,21 +153,20 @@
         "presentation": {
           "reveal": "always",
           "panel": "dedicated",
-          "clear": false,
-          "showReuseMessage": true
+          "clear": false
         },
         "runOptions": {
           "instanceLimit": 1
         },
         "problemMatcher": [],
         "dependsOn": [
-          "15 - Chuan bi Docker BaSyx MQTT"
+          "15 - Chuan bi Docker BaSyx"
         ]
       },
       {
-        "label": "06 - Mo AAS Viewer",
+        "label": "06 - Mo dashboard",
         "type": "process",
-        "command": "C:/Users/Admin/IIoT_AAS_Demo/.venv312/Scripts/python.exe",
+        "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
         "args": [
           "-B",
           "${workspaceFolder:Dieu khien demo}/demo.py",
@@ -205,8 +183,7 @@
         "presentation": {
           "reveal": "always",
           "panel": "dedicated",
-          "clear": false,
-          "showReuseMessage": true
+          "clear": false
         },
         "runOptions": {
           "instanceLimit": 1
@@ -214,37 +191,9 @@
         "problemMatcher": []
       },
       {
-        "label": "07 - Kiem thu phuc hoi - luot MOI",
+        "label": "08 - Dung A B sync dashboard",
         "type": "process",
-        "command": "C:/Users/Admin/IIoT_AAS_Demo/.venv312/Scripts/python.exe",
-        "args": [
-          "-B",
-          "${workspaceFolder:Dieu khien demo}/demo.py",
-          "recovery"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder:Dieu khien demo}",
-          "env": {
-            "PYTHONDONTWRITEBYTECODE": "1",
-            "PYTHONUNBUFFERED": "1",
-            "PYTHONPATH": ""
-          }
-        },
-        "presentation": {
-          "reveal": "always",
-          "panel": "dedicated",
-          "clear": false,
-          "showReuseMessage": true
-        },
-        "runOptions": {
-          "instanceLimit": 1
-        },
-        "problemMatcher": []
-      },
-      {
-        "label": "08 - Dung tien trinh demo cua project",
-        "type": "process",
-        "command": "C:/Users/Admin/IIoT_AAS_Demo/.venv312/Scripts/python.exe",
+        "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
         "args": [
           "-B",
           "${workspaceFolder:Dieu khien demo}/demo.py",
@@ -261,8 +210,7 @@
         "presentation": {
           "reveal": "always",
           "panel": "dedicated",
-          "clear": false,
-          "showReuseMessage": true
+          "clear": false
         },
         "runOptions": {
           "instanceLimit": 1
@@ -270,18 +218,52 @@
         "problemMatcher": []
       },
       {
-        "label": "09 - Motor C - Kiem tra MQTT local",
+        "label": "17 - Dashboard A B C",
         "type": "process",
-        "command": "C:/Users/Admin/IIoT_AAS_Demo/.venv312/Scripts/python.exe",
+        "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
         "args": [
           "-B",
-          "${workspaceFolder:Dieu khien demo}/motor_c/mqtt_local_check.py"
+          "${workspaceFolder:Dieu khien demo}/demo.py",
+          "dashboard"
         ],
         "options": {
           "cwd": "${workspaceFolder:Dieu khien demo}",
           "env": {
-            "PYTHONPATH": "",
-            "PYTHONUNBUFFERED": "1"
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONUNBUFFERED": "1",
+            "PYTHONPATH": ""
+          }
+        },
+        "presentation": {
+          "reveal": "always",
+          "panel": "dedicated",
+          "clear": false
+        },
+        "runOptions": {
+          "instanceLimit": 1
+        },
+        "problemMatcher": [],
+        "dependsOn": [
+          "15 - Chuan bi Docker BaSyx"
+        ]
+      },
+      {
+        "label": "15 - Chuan bi Docker BaSyx",
+        "type": "process",
+        "command": "powershell.exe",
+        "args": [
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "${workspaceFolder:Dieu khien demo}/start_infra.ps1"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:Dieu khien demo}",
+          "env": {
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONUNBUFFERED": "1",
+            "PYTHONPATH": ""
           }
         },
         "presentation": {
@@ -295,9 +277,35 @@
         "problemMatcher": []
       },
       {
-        "label": "10 - Motor C - Receiver va freshness",
+        "label": "09 - Motor C - Kiem tra MQTT local",
         "type": "process",
-        "command": "C:/Users/Admin/IIoT_AAS_Demo/.venv312/Scripts/python.exe",
+        "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
+        "args": [
+          "-B",
+          "${workspaceFolder:Dieu khien demo}/motor_c/mqtt_local_check.py"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:Dieu khien demo}",
+          "env": {
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONUNBUFFERED": "1",
+            "PYTHONPATH": ""
+          }
+        },
+        "presentation": {
+          "reveal": "always",
+          "panel": "dedicated",
+          "clear": false
+        },
+        "runOptions": {
+          "instanceLimit": 1
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "10 - Motor C - Receiver",
+        "type": "process",
+        "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
         "args": [
           "-B",
           "${workspaceFolder:Dieu khien demo}/motor_c/run_c.py",
@@ -306,8 +314,9 @@
         "options": {
           "cwd": "${workspaceFolder:Dieu khien demo}",
           "env": {
-            "PYTHONPATH": "",
-            "PYTHONUNBUFFERED": "1"
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONUNBUFFERED": "1",
+            "PYTHONPATH": ""
           }
         },
         "presentation": {
@@ -323,7 +332,7 @@
       {
         "label": "11 - Motor C - Simulator MQTT",
         "type": "process",
-        "command": "C:/Users/Admin/IIoT_AAS_Demo/.venv312/Scripts/python.exe",
+        "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
         "args": [
           "-B",
           "${workspaceFolder:Dieu khien demo}/motor_c/run_c.py",
@@ -332,8 +341,9 @@
         "options": {
           "cwd": "${workspaceFolder:Dieu khien demo}",
           "env": {
-            "PYTHONPATH": "",
-            "PYTHONUNBUFFERED": "1"
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONUNBUFFERED": "1",
+            "PYTHONPATH": ""
           }
         },
         "presentation": {
@@ -349,7 +359,7 @@
       {
         "label": "12 - Motor C - Dung rieng C",
         "type": "process",
-        "command": "C:/Users/Admin/IIoT_AAS_Demo/.venv312/Scripts/python.exe",
+        "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
         "args": [
           "-B",
           "${workspaceFolder:Dieu khien demo}/motor_c/run_c.py",
@@ -358,8 +368,9 @@
         "options": {
           "cwd": "${workspaceFolder:Dieu khien demo}",
           "env": {
-            "PYTHONPATH": "",
-            "PYTHONUNBUFFERED": "1"
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONUNBUFFERED": "1",
+            "PYTHONPATH": ""
           }
         },
         "presentation": {
@@ -373,9 +384,9 @@
         "problemMatcher": []
       },
       {
-        "label": "13 - Motor C - Kiem tra va tao mo hinh BaSyx",
+        "label": "13 - Motor C - Tao mo hinh mo phong",
         "type": "process",
-        "command": "C:/Users/Admin/IIoT_AAS_Demo/.venv312/Scripts/python.exe",
+        "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
         "args": [
           "-B",
           "${workspaceFolder:Dieu khien demo}/motor_c/basyx_c.py"
@@ -383,8 +394,9 @@
         "options": {
           "cwd": "${workspaceFolder:Dieu khien demo}",
           "env": {
-            "PYTHONPATH": "",
-            "PYTHONUNBUFFERED": "1"
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONUNBUFFERED": "1",
+            "PYTHONPATH": ""
           }
         },
         "presentation": {
@@ -398,9 +410,9 @@
         "problemMatcher": []
       },
       {
-        "label": "14 - Motor C - Adapter MQTT sang BaSyx",
+        "label": "14 - Motor C - Adapter MQTT",
         "type": "process",
-        "command": "C:/Users/Admin/IIoT_AAS_Demo/.venv312/Scripts/python.exe",
+        "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
         "args": [
           "-B",
           "${workspaceFolder:Dieu khien demo}/motor_c/run_c.py",
@@ -409,36 +421,9 @@
         "options": {
           "cwd": "${workspaceFolder:Dieu khien demo}",
           "env": {
-            "PYTHONPATH": "",
-            "PYTHONUNBUFFERED": "1"
-          }
-        },
-        "presentation": {
-          "reveal": "always",
-          "panel": "dedicated",
-          "clear": false
-        },
-        "runOptions": {
-          "instanceLimit": 1
-        },
-        "problemMatcher": []
-      },
-      {
-        "label": "15 - Chuan bi Docker BaSyx MQTT",
-        "type": "process",
-        "command": "powershell.exe",
-        "args": [
-          "-NoProfile",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "${workspaceFolder:Dieu khien demo}/start_infra.ps1"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder:Dieu khien demo}",
-          "env": {
+            "PYTHONDONTWRITEBYTECODE": "1",
             "PYTHONUNBUFFERED": "1",
-            "PYTHONDONTWRITEBYTECODE": "1"
+            "PYTHONPATH": ""
           }
         },
         "presentation": {
@@ -454,7 +439,7 @@
       {
         "label": "16 - Motor C that - COM3 - F R S",
         "type": "process",
-        "command": "C:/Users/Admin/IIoT_AAS_Demo/.venv312/Scripts/python.exe",
+        "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
         "args": [
           "-B",
           "${workspaceFolder:Dieu khien demo}/motor_c/continuous_c.py",
@@ -463,10 +448,11 @@
           "--control"
         ],
         "options": {
-          "cwd": "${workspaceFolder:Dieu khien demo}/motor_c",
+          "cwd": "${workspaceFolder:Dieu khien demo}",
           "env": {
+            "PYTHONDONTWRITEBYTECODE": "1",
             "PYTHONUNBUFFERED": "1",
-            "PYTHONDONTWRITEBYTECODE": "1"
+            "PYTHONPATH": ""
           }
         },
         "presentation": {
@@ -477,47 +463,15 @@
         "runOptions": {
           "instanceLimit": 1
         },
-        "problemMatcher": [],
-        "dependsOn": [
-          "15 - Chuan bi Docker BaSyx MQTT"
-        ]
+        "problemMatcher": []
       },
       {
-        "label": "17 - Dashboard ABC",
-        "type": "process",
-        "command": "C:/Users/Admin/IIoT_AAS_Demo/.venv312/Scripts/python.exe",
-        "args": [
-          "-B",
-          "${workspaceFolder:Dieu khien demo}/dashboard/server.py"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder:Dieu khien demo}/dashboard",
-          "env": {
-            "PYTHONUNBUFFERED": "1",
-            "PYTHONDONTWRITEBYTECODE": "1"
-          }
-        },
-        "presentation": {
-          "reveal": "always",
-          "panel": "dedicated",
-          "clear": false
-        },
-        "runOptions": {
-          "instanceLimit": 1
-        },
-        "problemMatcher": [],
-        "dependsOn": [
-          "15 - Chuan bi Docker BaSyx MQTT"
-        ]
-      },
-      {
-        "label": "00 - Bat dau demo ABC",
+        "label": "00 - Bat dau mo phong A B",
         "dependsOn": [
           "03 - Simulator A - Modbus",
           "04 - Simulator B - OPC UA",
-          "05 - Sync - ghi hai Submodel Duong",
-          "16 - Motor C that - COM3 - F R S",
-          "17 - Dashboard ABC"
+          "05 - Sync A B",
+          "17 - Dashboard A B C"
         ],
         "dependsOrder": "parallel",
         "problemMatcher": [],

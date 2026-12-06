@@ -1,5 +1,0 @@
-user motorc_live
-topic readwrite university/aas-demo/motor-c-stepper/v1/live/+
-
-user security_probe
-topic readwrite university/aas-demo/security-denied/+

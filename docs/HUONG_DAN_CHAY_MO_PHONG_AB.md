@@ -9,7 +9,7 @@ Phạm vi hiện tại: Motor A mô phỏng Modbus TCP, Motor B mô phỏng OPC 
 | Thành phần | Thư mục / file |
 | --- | --- |
 | Motor A/B mô phỏng và adapter đồng bộ | `01_ABC_2026-11-22/01_AB_Duong/04_Ma_nguon_Duong/` |
-| Dashboard | `03_ABC_Workspace_2026-12-05/dashboard/` |
+| Dashboard | `AAS_Demo_Workspace/dashboard/` |
 | Cấu hình Docker/BaSyx cho mô phỏng | `simulation/compose.yaml` |
 
 Tất cả lệnh bên dưới chạy từ thư mục gốc `IIoT`. Khi mở terminal mới, có thể dùng lệnh sau để vào đúng thư mục:
@@ -84,7 +84,7 @@ Kiểm tra log có `"status": "verified"` cho cả `"motor": "A"` và `"motor": 
 ### Terminal 4 — Dashboard
 
 ```bash
-./.venv/Scripts/python.exe -B "03_ABC_Workspace_2026-12-05/dashboard/server.py"
+./.venv/Scripts/python.exe -B "AAS_Demo_Workspace/dashboard/server.py"
 ```
 
 ## 4. Mở trình duyệt

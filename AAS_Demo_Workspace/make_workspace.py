@@ -1,45 +1,58 @@
-"""Regenerate workspace paths after explicitly editing project.json."""
+"""Generate portable VS Code tasks; does not start any services."""
 import json
+import os
 from pathlib import Path
-R=Path(__file__).resolve().parent
-c=json.loads((R/'project.json').read_text(encoding='utf-8'))
-items=[('01 - Kiem tra moi truong','check'),('02 - Khoi dong BaSyx hien co','basyx'),('03 - Simulator A - Modbus','a'),('04 - Simulator B - OPC UA','b'),('05 - Sync - ghi hai Submodel Duong','sync'),('06 - Mo AAS Viewer','viewer'),('07 - Kiem thu phuc hoi - luot MOI','recovery'),('08 - Dung tien trinh demo cua project','stop')]
-tasks=[]
-for label,action in items:
-    tasks.append({'label':label,'type':'process','command':c['python'],'args':['-B','${workspaceFolder:Dieu khien demo}/demo.py',action], 'options':{'cwd':'${workspaceFolder:Dieu khien demo}','env':{'PYTHONDONTWRITEBYTECODE':'1','PYTHONUNBUFFERED':'1','PYTHONPATH':''}},'presentation':{'reveal':'always','panel':'dedicated','clear':False,'showReuseMessage':True},'runOptions':{'instanceLimit':1},'problemMatcher':[]})
-workspace={'folders':[{'name':'Dieu khien demo','path':'.'},{'name':'Ma Duong - ban goc','path':c['source']},{'name':'BaSyx - cau hinh hien co','path':c['basyx']},{'name':'Bang chung da nghiem thu','path':c['evidence']}], 'settings':{'python.defaultInterpreterPath':c['python'],'files.autoSave':'off','task.allowAutomaticTasks':'off','files.readonlyInclude':{c['source']+'/**':True,c['basyx']+'/**':True,c['evidence']+'/**':True},'files.exclude':{'**/__pycache__':True},'search.exclude':{'**/state/**':True}},'tasks':{'version':'2.0.0','tasks':tasks}}
-workspace['tasks']['tasks'].append({
-    'label': '09 - Motor C - Kiem tra MQTT local',
-    'type': 'process',
-    'command': c['python'],
-    'args': ['-B', '${workspaceFolder:Dieu khien demo}/motor_c/mqtt_local_check.py'],
-    'options': {'cwd': '${workspaceFolder:Dieu khien demo}',
-                'env': {'PYTHONPATH': '', 'PYTHONUNBUFFERED': '1'}},
-    'presentation': {'reveal': 'always', 'panel': 'dedicated', 'clear': False},
-    'runOptions': {'instanceLimit': 1},
-    'problemMatcher': []
-})
-for label, mode in [('10 - Motor C - Receiver va freshness', 'receiver'),
-                    ('11 - Motor C - Simulator MQTT', 'simulator'),
-                    ('12 - Motor C - Dung rieng C', 'stop')]:
-    workspace['tasks']['tasks'].append({
-        'label': label, 'type': 'process', 'command': c['python'],
-        'args': ['-B', '${workspaceFolder:Dieu khien demo}/motor_c/run_c.py', mode],
-        'options': {'cwd': '${workspaceFolder:Dieu khien demo}',
-                    'env': {'PYTHONPATH': '', 'PYTHONUNBUFFERED': '1'}},
-        'presentation': {'reveal': 'always', 'panel': 'dedicated', 'clear': False},
-        'runOptions': {'instanceLimit': 1}, 'problemMatcher': []
-    })
-for label, arguments in [
-    ('13 - Motor C - Kiem tra va tao mo hinh BaSyx', ['${workspaceFolder:Dieu khien demo}/motor_c/basyx_c.py']),
-    ('14 - Motor C - Adapter MQTT sang BaSyx', ['${workspaceFolder:Dieu khien demo}/motor_c/run_c.py', 'adapter'])
-]:
-    workspace['tasks']['tasks'].append({
-        'label': label, 'type': 'process', 'command': c['python'],
-        'args': ['-B', *arguments],
-        'options': {'cwd': '${workspaceFolder:Dieu khien demo}', 'env': {'PYTHONPATH': '', 'PYTHONUNBUFFERED': '1'}},
-        'presentation': {'reveal': 'always', 'panel': 'dedicated', 'clear': False},
-        'runOptions': {'instanceLimit': 1}, 'problemMatcher': []
-    })
-(R/'AAS-Demo.code-workspace').write_text(json.dumps(workspace,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-print('Workspace generated. No service started.')
+from workspace_config import configuration
+
+ROOT = Path(__file__).resolve().parent
+FOLDER = '${workspaceFolder:Dieu khien demo}'
+try:
+    PYTHON = FOLDER + '/' + os.path.relpath(configuration()['python'], ROOT).replace('\\', '/')
+except ValueError:
+    PYTHON = configuration()['python']
+INFRA = '15 - Chuan bi Docker BaSyx'
+
+def task(label, arguments, infra=False, command=PYTHON):
+    result = {'label': label, 'type': 'process', 'command': command, 'args': arguments,
+              'options': {'cwd': FOLDER, 'env': {'PYTHONDONTWRITEBYTECODE':'1', 'PYTHONUNBUFFERED':'1', 'PYTHONPATH':''}},
+              'presentation': {'reveal':'always', 'panel':'dedicated', 'clear':False},
+              'runOptions': {'instanceLimit':1}, 'problemMatcher':[]}
+    if infra: result['dependsOn'] = [INFRA]
+    return result
+
+def build_workspace():
+    tasks = []
+    for label, action, infra in [
+        ('01 - Kiem tra moi truong','check',False),
+        ('02 - Khoi dong BaSyx mo phong','basyx',False),
+        ('03 - Simulator A - Modbus','a',True),
+        ('04 - Simulator B - OPC UA','b',True),
+        ('05 - Sync A B','sync',True),
+        ('06 - Mo dashboard','viewer',False),
+        ('08 - Dung A B sync dashboard','stop',False),
+        ('17 - Dashboard A B C','dashboard',True),
+    ]:
+        tasks.append(task(label,['-B',FOLDER+'/demo.py',action],infra))
+    tasks.append(task(INFRA,['-NoProfile','-ExecutionPolicy','Bypass','-File',FOLDER+'/start_infra.ps1'],command='powershell.exe'))
+    # Optional C tasks require separately prepared MQTT/models/hardware.
+    for label, args in [
+        ('09 - Motor C - Kiem tra MQTT local',['mqtt_local_check.py']),
+        ('10 - Motor C - Receiver',['run_c.py','receiver']),
+        ('11 - Motor C - Simulator MQTT',['run_c.py','simulator']),
+        ('12 - Motor C - Dung rieng C',['run_c.py','stop']),
+        ('13 - Motor C - Tao mo hinh mo phong',['basyx_c.py']),
+        ('14 - Motor C - Adapter MQTT',['run_c.py','adapter']),
+        ('16 - Motor C that - COM3 - F R S',['continuous_c.py','--port','COM3','--control']),
+    ]:
+        tasks.append(task(label,['-B',FOLDER+'/motor_c/'+args[0],*args[1:]]))
+    tasks.append({'label':'00 - Bat dau mo phong A B',
+                  'dependsOn':['03 - Simulator A - Modbus','04 - Simulator B - OPC UA','05 - Sync A B','17 - Dashboard A B C'],
+                  'dependsOrder':'parallel','problemMatcher':[], 'group':{'kind':'build','isDefault':True}})
+    return {'folders':[{'name':'Dieu khien demo','path':'.'}],
+            'settings':{'python.defaultInterpreterPath':PYTHON,'task.allowAutomaticTasks':'off',
+                        'files.exclude':{'**/__pycache__':True},'search.exclude':{'**/state/**':True,'**/runs/**':True}},
+            'tasks':{'version':'2.0.0','tasks':tasks}}
+
+if __name__ == '__main__':
+    (ROOT/'AAS-Demo.code-workspace').write_text(json.dumps(build_workspace(),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    print('Portable workspace generated. No service started.')

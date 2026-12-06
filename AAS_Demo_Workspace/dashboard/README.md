@@ -1,12 +1,14 @@
-# Dashboard A/B/C — bản local chỉ đọc
+> Cách khởi động hiện hành: [README workspace](../README.md). Dashboard V1.5 có đăng nhập và điều khiển C; các mô tả chỉ đọc trong tài liệu cũ bên dưới không còn áp dụng đầy đủ.
+
+# Dashboard A/B/C — tài liệu ban đầu
 
 ## Chạy trên máy hiện tại
 
 Mở PowerShell thường, chạy:
 
 ```powershell
-Set-Location 'C:\Users\Admin\Documents\ChatGPT\IoT\AAS_Demo_Workspace\dashboard'
-python -B server.py
+# Chạy từ thư mục gốc IIoT
+& '.\.venv\Scripts\python.exe' -B '.\AAS_Demo_Workspace\dashboard\server.py'
 ```
 
 Mở http://127.0.0.1:8090. Dừng server bằng Ctrl+C. Python dùng thư viện chuẩn, không cần pip. Server chỉ bind 127.0.0.1; không phục vụ LAN. Không mở file HTML trực tiếp vì giao diện cần `/api/snapshot`.

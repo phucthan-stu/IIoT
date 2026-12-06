@@ -1,0 +1,28 @@
+__pycache__/
+*.pyc
+*.lock
+runs/
+state/
+.env
+.venv*/
+*.log
+project.json
+
+# Local credentials, runtime and broker backups
+mqtt.json
+passwords
+*.before-security-*
+motor_c/security_results/
+motor_c/runtime_continuous/
+motor_c/backups/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Keep the two handoff evidence files migrated from the former snapshot.
+!/evidence/
+/evidence/*
+!/evidence/mqtt-security/
+/evidence/mqtt-security/*
+!/evidence/mqtt-security/mqtt-20261206T160215Z-c90347.json
+!/evidence/mqtt-security/read-acl-cdd066787bb84bce8babf3bb31f80f40.json

@@ -1,8 +1,0 @@
-{
-  "python": "<ABSOLUTE_PYTHON_EXE>",
-  "source": "<ABSOLUTE_AB_SOURCE_DIR>",
-  "borrow": "<ABSOLUTE_DEPENDENCY_DIR>",
-  "basyx": "<ABSOLUTE_BASYX_DIR>",
-  "evidence": "<ABSOLUTE_EVIDENCE_DIR>",
-  "runtime": "<ABSOLUTE_RUNTIME_JSON>"
-}

@@ -1,9 +1,0 @@
-{
-  "status": "STARTED",
-  "backup_container": "motorc_mqtt-broker-1-backup-20261120-003625",
-  "active_name": "motorc_mqtt-broker-1",
-  "new_id": "64699883153fde6f009d919431d04618d42d33ca3132dfc2c4d244e9f59e8805",
-  "image": "sha256:75d6662dee52c947dc9dd9c29f1d8d7ffef78ddaf38001caa09755681e8bbc98",
-  "basyx_identity_image_mounts_ports_unchanged": true,
-  "utc": "2026-11-19T17:36:52.691696+00:00"
-}
