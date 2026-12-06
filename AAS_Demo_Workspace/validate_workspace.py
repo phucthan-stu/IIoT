@@ -26,7 +26,7 @@ def validate():
         if any(part in ('__pycache__','runs','evidence','backups','data') for part in path.relative_to(ROOT).parts): continue
         ast.parse(path.read_text(encoding='utf-8-sig'),filename=str(path)); count += 1
     report = {'workspace_tasks':len(tasks),'python_files_parsed':count,'paths':'PASS',
-              'default_task':'A/B simulation and dashboard','hardware_started':False,
+              'default_task':'A/B simulation via MQTT, AAS adapter and dashboard','hardware_started':False,
               'docker_or_api_accessed':False}
     (ROOT/'static-validation.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(report,indent=2))

@@ -36,4 +36,4 @@ if (Test-Path -LiteralPath $projectFile) {
 if (-not (Test-Path -LiteralPath $python)) { throw 'Missing IIoT/.venv. Follow README.md setup first.' }
 & $python -B "$PSScriptRoot\demo.py" basyx
 if ($LASTEXITCODE -ne 0) { throw 'Simulation BaSyx/model startup failed.' }
-Write-Host 'Simulation infrastructure ready. MQTT and Serial were not started.'
+Write-Host 'BaSyx and MQTT infrastructure ready. Serial was not started.'

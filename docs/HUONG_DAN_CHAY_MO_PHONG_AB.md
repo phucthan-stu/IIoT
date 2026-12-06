@@ -1,116 +1,117 @@
-# Hướng dẫn chạy mô phỏng Motor A/B mỗi lần mở máy
+# Chạy mô phỏng A/B qua MQTT
 
-Hướng dẫn dành cho Windows và Git Bash, sau khi đã cài Docker Desktop, tạo môi trường Python `.venv`, cài dependencies và tạo hồ sơ AAS cho A/B thành công.
-
-Phạm vi hiện tại: Motor A mô phỏng Modbus TCP, Motor B mô phỏng OPC UA, adapter đồng bộ dữ liệu lên BaSyx và dashboard. Chưa chạy Motor C mô phỏng hoặc phần cứng; không cần cắm board hay flash firmware.
-
-## Các thư mục sử dụng
-
-| Thành phần | Thư mục / file |
-| --- | --- |
-| Motor A/B mô phỏng và adapter đồng bộ | `01_ABC_2026-11-22/01_AB_Duong/04_Ma_nguon_Duong/` |
-| Dashboard | `AAS_Demo_Workspace/dashboard/` |
-| Cấu hình Docker/BaSyx cho mô phỏng | `simulation/compose.yaml` |
-
-Tất cả lệnh bên dưới chạy từ thư mục gốc `IIoT`. Khi mở terminal mới, có thể dùng lệnh sau để vào đúng thư mục:
+Dùng Windows và Git Bash. Mọi lệnh chạy từ thư mục gốc `IIoT`.
 
 ```bash
 cd '/e/Master_TDTU_Nguyen Kha Duong/Môn_học/Kiến trúc và giao thức IoT/cuối_ky_2/source_code/IIoT'
 ```
 
-## 1. Mở Docker Desktop
+## Chuẩn bị
 
-Mở ứng dụng Docker Desktop và đợi Engine chạy. Giữ Docker Desktop hoạt động trong lúc chạy mô phỏng.
+Docker Desktop, `.venv` và dependencies đã có trên máy hiện tại. Trên máy mới, cài dependencies bằng:
 
-## 2. Khởi động BaSyx
+```bash
+./.venv/Scripts/python.exe -m pip install -r AAS_Demo_Workspace/requirements.txt
+```
 
-Mở Git Bash tại thư mục gốc `IIoT`, chạy:
+Trước khi chuyển, Ctrl+C ở `aas_sync.py`, dashboard và các terminal A/B cũ. Không chạy `aas_sync.py` cùng MQTT AAS adapter vì cả hai cùng ghi AAS.
+
+## 1. Khởi động Docker và hạ tầng
+
+Mở Docker Desktop, đợi Engine running. Trong Git Bash:
 
 ```bash
 export PATH="/c/Users/Windows 11/AppData/Local/Programs/DockerDesktop/resources/bin:$PATH"
-docker compose -f simulation/compose.yaml up -d
-curl http://127.0.0.1:8082/health
+./.venv/Scripts/python.exe -B AAS_Demo_Workspace/demo.py basyx
 ```
 
-Khi nhận `{"status":"UP"}`, tiếp tục. Nếu API chưa sẵn sàng, đợi vài giây rồi chạy lại lệnh `curl`.
+Lệnh chuẩn bị credentials cục bộ, khởi động Compose, đợi BaSyx, kiểm tra/tạo mô hình A/B và kiểm tra MQTT.
 
-Đường dẫn Docker trên là vị trí cài trên máy hiện tại. Lệnh `export PATH` chỉ áp dụng cho terminal đang chạy; ở terminal mới cần đặt lại nếu chưa nhận lệnh `docker`.
-
-Có thể kiểm tra trạng thái container bằng:
+Kiểm tra khi cần:
 
 ```bash
 docker compose -f simulation/compose.yaml ps -a
+curl http://127.0.0.1:8082/health
 ```
 
-Kết quả mong đợi:
+`postgres`, `aas_environment`, `mqtt` phải chạy. `basyx_configuration` và `mqtt_init` có `Exited (0)` là bình thường. Health phải trả `{"status":"UP"}`.
 
-- `postgres`: đang chạy, healthy.
-- `basyx_configuration`: `Exited (0)` là bình thường; đây là bước khởi tạo cấu hình/database.
-- `aas_environment`: đang chạy, healthy.
+Broker chung dùng `127.0.0.1:1885`, độc lập với broker C cũ tại 1883. Credentials nằm trong `simulation/.mqtt/`, được Git bỏ qua. Không cần cài lại thư viện mỗi lần mở máy.
 
-Không cần cài lại thư viện hoặc chạy lại `aas_bootstrap.py` mỗi lần mở máy khi `.venv` và dữ liệu AAS đã được giữ lại.
+## 2. Mở 5 terminal Git Bash tại gốc IIoT
 
-## 3. Chạy mô phỏng trong bốn terminal
+Terminal vừa chuẩn bị hạ tầng có thể dùng làm terminal 1. Giữ cả 5 chương trình chạy.
 
-Mở bốn terminal Git Bash tại thư mục gốc `IIoT`. Terminal khởi động BaSyx ở bước 2 có thể dùng làm Terminal 1 sau khi các lệnh đã kết thúc. Mỗi chương trình bên dưới chạy trong một terminal riêng; giữ các terminal mở trong suốt phiên mô phỏng.
-
-### Terminal 1 — Motor A
+### Terminal 1 — Motor A, Modbus TCP
 
 ```bash
 ./.venv/Scripts/python.exe -B "01_ABC_2026-11-22/01_AB_Duong/04_Ma_nguon_Duong/motor_a_modbus.py"
 ```
 
-### Terminal 2 — Motor B
+### Terminal 2 — Motor B, OPC UA
 
 ```bash
 ./.venv/Scripts/python.exe -B "01_ABC_2026-11-22/01_AB_Duong/04_Ma_nguon_Duong/motor_b_opcua.py"
 ```
 
-Terminal A/B có thể không in dữ liệu liên tục. Giữ hai chương trình chạy trước khi khởi động bộ đồng bộ.
-
-### Terminal 3 — Đồng bộ dữ liệu
+### Terminal 3 — Gateway A/B sang MQTT
 
 ```bash
-export AAS_SECURITY_MODE=local
-export AAS_BASE_URL=http://127.0.0.1:8082
-export POLL_PERIOD_S=1.0
-unset AAS_TOKEN_FILE AAS_CA_BUNDLE
-
-./.venv/Scripts/python.exe -B "01_ABC_2026-11-22/01_AB_Duong/04_Ma_nguon_Duong/aas_sync.py"
+./.venv/Scripts/python.exe -B AAS_Demo_Workspace/mqtt_gateway_ab.py
 ```
 
-Kiểm tra log có `"status": "verified"` cho cả `"motor": "A"` và `"motor": "B"`. Trạng thái này xác nhận adapter đã đọc nguồn, chuẩn hóa dữ liệu, ghi lên BaSyx và đọc lại khớp.
+Chờ log `A MQTT published` và `B MQTT published`.
 
-### Terminal 4 — Dashboard
+### Terminal 4 — MQTT sang AAS/BaSyx
 
 ```bash
-./.venv/Scripts/python.exe -B "AAS_Demo_Workspace/dashboard/server.py"
+./.venv/Scripts/python.exe -B AAS_Demo_Workspace/mqtt_aas_adapter.py
 ```
 
-## 4. Mở trình duyệt
+Chờ `A basyx_verified` và `B basyx_verified`. Snapshot gửi tới dashboard chỉ được xác nhận sau khi ghi và đọc lại AAS khớp.
 
-Truy cập [http://127.0.0.1:8090](http://127.0.0.1:8090).
+### Terminal 5 — Dashboard
 
-Kiểm tra nhiệt độ, tốc độ, dòng điện và trạng thái mô phỏng của A/B. Dashboard đọc A/B khoảng 10 giây một lần, cộng thời gian API phản hồi; đợi khoảng 10–15 giây để quan sát giá trị thay đổi khi hệ thống phản hồi bình thường.
+```bash
+./.venv/Scripts/python.exe -B AAS_Demo_Workspace/dashboard/server.py
+```
 
-Các trạng thái sau phù hợp với phạm vi chỉ chạy A/B:
+Mở **http://127.0.0.1:8090**. A/B phải có dữ liệu và nhãn `fresh`. Chưa có C/DHT khi chưa bật gateway C là bình thường. A/B mất nguồn quá khoảng 3 giây hoặc mất MQTT/adapter sẽ chuyển sang `stale`; nhãn này không xác nhận chuyển động cơ khí.
 
-- **Đọc được 2/4 submodel**: đã đọc được A/B, chưa có hai submodel phần cứng C/DHT.
-- **Chưa xác định độ mới** ở A/B: mã A/B chưa cung cấp cơ chế freshness. Nếu nguồn dừng, dashboard có thể giữ giá trị cuối; xem log đồng bộ để xác định lỗi nguồn.
-- **HTTP 404** ở C/DHT và biểu đồ môi trường trống: chưa tạo/chạy các nguồn phần cứng này trong môi trường mô phỏng hiện tại.
+## Cách chạy bằng VS Code
 
-## 5. Dừng hệ thống
+Thay cho 5 terminal thủ công, mở `AAS_Demo_Workspace/AAS-Demo.code-workspace`, nhấn Ctrl+Shift+B và chọn **00 - Bat dau mo phong A B - MQTT**. Không chạy hai cách đồng thời. Task mặc định không mở Serial hoặc quay motor.
 
-Nhấn **Ctrl+C** theo thứ tự:
+## 3. Dừng hệ thống
 
-1. Terminal 3 — đồng bộ dữ liệu.
-2. Terminal 1 và 2 — Motor A/B.
-3. Terminal 4 — dashboard.
-
-Sau đó, tại terminal đã có lệnh Docker trong PATH, chạy:
+Ctrl+C ở gateway A/B, adapter, A/B và dashboard. Nếu dùng VS Code, task **08 - Dung mo phong MQTT** dừng các tiến trình do launcher quản lý; tiến trình mở thủ công cần dừng tại terminal riêng.
 
 ```bash
 docker compose -f simulation/compose.yaml stop
 ```
 
-Dữ liệu AAS được giữ trong Docker volume cho lần chạy sau. Lần mở máy tiếp theo, thực hiện lại từ bước 1. Không dùng `docker compose down -v` nếu muốn giữ dữ liệu AAS.
+Dữ liệu AAS và lịch sử SQLite được giữ lại. Không dùng `down -v` nếu cần giữ dữ liệu.
+
+## C phần cứng — tùy chọn
+
+Chỉ thực hiện khi board và dây nối đã sẵn sàng. Giữ adapter và dashboard đang chạy; không chạy đồng thời `continuous_c.py` cũ.
+
+```bash
+./.venv/Scripts/python.exe -B AAS_Demo_Workspace/demo.py models-c
+./.venv/Scripts/python.exe -B AAS_Demo_Workspace/mqtt_gateway_c.py --port COM3 --control
+```
+
+Gateway dùng firmware Serial hiện có, không cần flash lại để thêm MQTT trên PC. Để điều khiển web, tạo mật khẩu bằng `./.venv/Scripts/python.exe -B AAS_Demo_Workspace/dashboard/operator_auth.py`, đăng nhập tab Điều khiển C rồi gửi F/R/S.
+
+Gửi S và quan sát motor dừng trước khi Ctrl+C gateway C. Ctrl+C không tự gửi lệnh dừng. `sent` chỉ xác nhận ghi byte Serial. Xem [kiến trúc MQTT](../AAS_Demo_Workspace/docs/MQTT_ARCHITECTURE.md).
+
+## Vị trí mã
+
+| Thành phần | File / thư mục |
+| --- | --- |
+| Simulator A/B | `01_ABC_2026-11-22/01_AB_Duong/04_Ma_nguon_Duong/` |
+| Gateway A/B | `AAS_Demo_Workspace/mqtt_gateway_ab.py` |
+| Gateway C | `AAS_Demo_Workspace/mqtt_gateway_c.py` |
+| Adapter MQTT → HTTP AAS | `AAS_Demo_Workspace/mqtt_aas_adapter.py` |
+| Dashboard | `AAS_Demo_Workspace/dashboard/` |
+| Hạ tầng | `simulation/compose.yaml` |

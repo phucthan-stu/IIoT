@@ -134,13 +134,43 @@
         ]
       },
       {
-        "label": "05 - Sync A B",
+        "label": "05 - Gateway A B - MQTT",
         "type": "process",
         "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
         "args": [
           "-B",
           "${workspaceFolder:Dieu khien demo}/demo.py",
-          "sync"
+          "gateway"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:Dieu khien demo}",
+          "env": {
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONUNBUFFERED": "1",
+            "PYTHONPATH": ""
+          }
+        },
+        "presentation": {
+          "reveal": "always",
+          "panel": "dedicated",
+          "clear": false
+        },
+        "runOptions": {
+          "instanceLimit": 1
+        },
+        "problemMatcher": [],
+        "dependsOn": [
+          "15 - Chuan bi Docker BaSyx"
+        ]
+      },
+      {
+        "label": "07 - MQTT sang AAS",
+        "type": "process",
+        "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
+        "args": [
+          "-B",
+          "${workspaceFolder:Dieu khien demo}/demo.py",
+          "adapter"
         ],
         "options": {
           "cwd": "${workspaceFolder:Dieu khien demo}",
@@ -191,7 +221,7 @@
         "problemMatcher": []
       },
       {
-        "label": "08 - Dung A B sync dashboard",
+        "label": "08 - Dung mo phong MQTT",
         "type": "process",
         "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
         "args": [
@@ -246,6 +276,33 @@
         "dependsOn": [
           "15 - Chuan bi Docker BaSyx"
         ]
+      },
+      {
+        "label": "18 - Chuan bi mo hinh C that",
+        "type": "process",
+        "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
+        "args": [
+          "-B",
+          "${workspaceFolder:Dieu khien demo}/demo.py",
+          "models-c"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:Dieu khien demo}",
+          "env": {
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONUNBUFFERED": "1",
+            "PYTHONPATH": ""
+          }
+        },
+        "presentation": {
+          "reveal": "always",
+          "panel": "dedicated",
+          "clear": false
+        },
+        "runOptions": {
+          "instanceLimit": 1
+        },
+        "problemMatcher": []
       },
       {
         "label": "15 - Chuan bi Docker BaSyx",
@@ -437,12 +494,12 @@
         "problemMatcher": []
       },
       {
-        "label": "16 - Motor C that - COM3 - F R S",
+        "label": "16 - Gateway C that - MQTT COM3",
         "type": "process",
         "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
         "args": [
           "-B",
-          "${workspaceFolder:Dieu khien demo}/motor_c/continuous_c.py",
+          "${workspaceFolder:Dieu khien demo}/mqtt_gateway_c.py",
           "--port",
           "COM3",
           "--control"
@@ -466,11 +523,12 @@
         "problemMatcher": []
       },
       {
-        "label": "00 - Bat dau mo phong A B",
+        "label": "00 - Bat dau mo phong A B - MQTT",
         "dependsOn": [
           "03 - Simulator A - Modbus",
           "04 - Simulator B - OPC UA",
-          "05 - Sync A B",
+          "05 - Gateway A B - MQTT",
+          "07 - MQTT sang AAS",
           "17 - Dashboard A B C"
         ],
         "dependsOrder": "parallel",

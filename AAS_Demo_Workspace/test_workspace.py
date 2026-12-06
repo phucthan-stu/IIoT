@@ -33,13 +33,14 @@ class WorkspaceTests(unittest.TestCase):
         tasks = build_workspace()['tasks']['tasks']
         default = next(task for task in tasks if task.get('group', {}).get('isDefault'))
         actions = {task['args'][-1] for task in tasks if task['label'] in default['dependsOn']}
-        self.assertEqual(actions, {'a', 'b', 'sync', 'dashboard'})
+        self.assertEqual(actions, {'a', 'b', 'gateway', 'adapter', 'dashboard'})
         self.assertEqual(len({task['label'] for task in tasks}), len(tasks))
 
     def test_basyx_prepares_current_compose_and_models_only(self):
         with patch.object(demo, 'paths'), patch.object(demo, 'Lock'), \
              patch.object(demo, 'compose') as compose, patch.object(demo, 'wait'), \
              patch.object(demo, 'models'), patch('aas_bootstrap.main') as bootstrap, \
+             patch('prepare_mqtt.prepare'), patch('mqtt_bus.Bus'), \
              patch.object(demo.sys, 'argv', ['demo.py', 'basyx']):
             with contextlib.redirect_stdout(io.StringIO()):
                 demo.main()

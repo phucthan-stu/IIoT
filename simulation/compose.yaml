@@ -3,6 +3,28 @@
 # New isolated database; does not use the historical project's containers.
 name: iiot-simulation
 services:
+  mqtt_init:
+    image: eclipse-mosquitto:2.0.22
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - "cp /bootstrap/users /auth/passwords; mosquitto_passwd -U /auth/passwords; chown 1883:1883 /auth/passwords; chmod 600 /auth/passwords"
+    volumes:
+      - ./.mqtt:/bootstrap:ro
+      - simulation_mqtt_auth:/auth
+
+  mqtt:
+    image: eclipse-mosquitto:2.0.22
+    ports:
+      - "127.0.0.1:1885:1883"
+    volumes:
+      - ./mqtt/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mqtt/acl:/mosquitto/config/acl:ro
+      - simulation_mqtt_auth:/mosquitto/auth:ro
+    depends_on:
+      mqtt_init:
+        condition: service_completed_successfully
+
   postgres:
     image: postgres:18
     environment:
@@ -50,3 +72,4 @@ services:
 
 volumes:
   simulation_postgres:
+  simulation_mqtt_auth:

@@ -1,5 +1,7 @@
 # V1.5 — Điều khiển web và quyền vận hành
 
+> Tài liệu này mô tả HTTP bridge cũ, dùng với dashboard `--transport http` và `continuous_c.py`. Luồng mặc định mới dùng MQTT và `mqtt_gateway_c.py`; xem [hướng dẫn hiện hành](../../docs/HUONG_DAN_CHAY_MO_PHONG_AB.md).
+
 ## Kích hoạt
 
 1. Từ thư mục workspace, chạy Python của dự án với `-B dashboard/operator_auth.py`. Nhập mật khẩu mới ít nhất 16 ký tự hai lần; không gửi mật khẩu lên chat hoặc Git. Đây là mật khẩu dashboard, độc lập với MQTT.

@@ -6,7 +6,7 @@ from workspace_config import configuration
 ROOT = Path(__file__).resolve().parent
 C = configuration()
 STATE = ROOT/'state'
-SERVICES = ('a', 'b', 'sync', 'dashboard')
+SERVICES = ('a', 'b', 'sync', 'gateway', 'adapter', 'dashboard')
 STATE.mkdir(exist_ok=True)
 sys.dont_write_bytecode = True
 sys.path.append(C['borrow'])
@@ -79,7 +79,7 @@ def paths():
         raise RuntimeError('Run using the project Python: '+C['python'])
     for name in ('motor_a_modbus.py','motor_b_opcua.py','aas_sync.py','aas_bootstrap.py','aas_http.py'):
         if not (Path(C['source'])/name).is_file(): raise RuntimeError('Missing A/B source: '+name)
-    import requests,pymodbus,asyncua
+    import requests,pymodbus,asyncua,paho.mqtt.client
     actual=(requests.__version__,pymodbus.__version__,asyncua.__version__)
     assert actual==('2.32.3','3.11.0','1.1.8'), actual
     print('Python:',sys.version.split()[0],sys.executable,'; libraries:',actual,flush=True)
@@ -115,7 +115,7 @@ def containers():
         if labels.get('com.docker.compose.project')!='iiot-simulation':
             raise RuntimeError('Unexpected Compose project')
         result[labels.get('com.docker.compose.service')]=obj
-    if set(result)!={'postgres','basyx_configuration','aas_environment'}:
+    if set(result)!={'postgres','basyx_configuration','aas_environment','mqtt_init','mqtt'}:
         raise RuntimeError('Simulation containers missing. Run demo.py basyx first.')
     return result
 
@@ -186,11 +186,12 @@ def launch(mode):
         held=Lock(mode)
         stop=STATE/(mode+'.stop'); stop.unlink(missing_ok=True)
     finally: gate.close()
-    job=None; proc=None; folder=None; output_thread=None
+    job=None; proc=None; folder=None; output_thread=None; writer_lock=None
     try:
         paths()
         if mode in ('a','b'): free(15020 if mode=='a' else 4840)
         if mode in ('sync','recovery'):
+            writer_lock=Lock('aas-writer')
             no_external_writer()
             containers(); wait('BaSyx models',models)
         if mode=='sync':
@@ -200,6 +201,8 @@ def launch(mode):
             free(15020); free(4840); folder=prepare_recovery(); target=folder/'run_recovery.py'
         elif mode=='dashboard':
             free(8090); target=ROOT/'dashboard'/'server.py'
+        elif mode in ('gateway','adapter'):
+            target=ROOT/('mqtt_gateway_ab.py' if mode=='gateway' else 'mqtt_aas_adapter.py')
         else: target=Path(C['source'])/{'a':'motor_a_modbus.py','b':'motor_b_opcua.py','sync':'aas_sync.py'}[mode]
         if stop.exists(): raise RuntimeError('Cancelled before launch')
         job=Job()
@@ -222,11 +225,12 @@ def launch(mode):
         if folder:
             (folder/'workspace-run.json').write_text(json.dumps({'status':'FINISHED' if (folder/'independent-validation.json').exists() else 'INTERRUPTED_OR_FAILED','exit_code':proc.returncode if proc else None},indent=2))
         if held: held.close()
+        if writer_lock: writer_lock.close()
 
 def stop_all():
     gate=Lock('admission')
     try:
-        active=[s for s in ('sync','a','b','dashboard') if busy(s)]
+        active=[s for s in ('sync','gateway','adapter','a','b','dashboard') if busy(s)]
         for s in active: (STATE/(s+'.stop')).write_text('stop project-owned job')
     finally: gate.close()
     wait('Project tasks stopped',lambda:not any(busy(s) for s in active),70)
@@ -248,7 +252,7 @@ def selftest():
     print('PASS: child stdout/stderr capture, duplicate lock, release, owned-process Job cleanup. No demo services started.')
 
 def main():
-    if len(sys.argv)<2: raise ValueError('Expected check, basyx, a, b, sync, dashboard, stop, selftest or viewer')
+    if len(sys.argv)<2: raise ValueError('Expected check, basyx, a, b, gateway, adapter, dashboard, models-c, stop, selftest or viewer')
     action=sys.argv[1]
     if action=='_child': return child(sys.argv[2],sys.argv[3])
     if action in SERVICES: return launch(action)
@@ -259,22 +263,34 @@ def main():
     if action=='check':
         print('Docker server:',docker('version','--format','{{.Server.Version}}').strip())
         for name,c in containers().items(): print(name,c['State']['Status'])
-        for port in (15020,4840,8082,8090):
+        for port in (15020,4840,1885,8082,8090):
             with socket.socket() as s: s.settimeout(.5); print('Port',port,'LISTEN' if s.connect_ex(('127.0.0.1',port))==0 else 'CLOSED')
         models(); print('BaSyx models OK')
     elif action=='basyx':
         lock=Lock('basyx')
         try:
+            from prepare_mqtt import prepare
+            prepare()
             compose('up','-d')
             wait('BaSyx health',lambda:get('http://127.0.0.1:8082/health').json().get('status')=='UP',120)
             # Original bootstrap checks metadata on existing IDs and creates missing models.
             import aas_bootstrap
             aas_bootstrap.main()
             models()
-            print('Simulation BaSyx and A/B models ready. MQTT/Serial not started.')
+            from mqtt_bus import Bus
+            probe=Bus('dashboard')
+            try: probe.start()
+            finally: probe.close()
+            print('BaSyx, MQTT and A/B models ready. Serial not started.')
         finally: lock.close()
     elif action=='viewer':
         get('http://127.0.0.1:8090'); os.startfile('http://127.0.0.1:8090')
+    elif action=='models-c':
+        sys.path.insert(0,str(ROOT/'motor_c'))
+        import hardware_model, environment_model
+        from mqtt_aas_adapter import Sink
+        hardware_model.bootstrap(hardware_model.API(Sink()))
+        environment_model.bootstrap(environment_model.API(Sink()))
     else: raise ValueError(action)
 
 if __name__=='__main__':

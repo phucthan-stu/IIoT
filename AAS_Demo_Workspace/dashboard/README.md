@@ -1,4 +1,4 @@
-> Cách khởi động hiện hành: [README workspace](../README.md). Dashboard V1.5 có đăng nhập và điều khiển C; các mô tả chỉ đọc trong tài liệu cũ bên dưới không còn áp dụng đầy đủ.
+> Cách khởi động hiện hành: [hướng dẫn MQTT](../../docs/HUONG_DAN_CHAY_MO_PHONG_AB.md). Dashboard mặc định subscribe snapshot AAS đã đối soát và gửi lệnh C qua MQTT. Dùng `--transport http` để đọc API theo cách cũ. Các mô tả chỉ đọc/không MQTT bên dưới là tài liệu lịch sử.
 
 # Dashboard A/B/C — tài liệu ban đầu
 

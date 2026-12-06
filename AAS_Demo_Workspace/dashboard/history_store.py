@@ -56,7 +56,7 @@ class HistoryStore:
             for key, item in snapshot['items'].items():
                 state = item['quality']['state'] if item['ok'] else 'unavailable'
                 # A/B have no source freshness: only API availability can be asserted.
-                if key in ('A', 'B') and item['ok']:
+                if key in ('A', 'B') and item['ok'] and item.get('transport') != 'mqtt':
                     state = 'api_available'
                 values = item.get('values', {})
                 token = (item.get('read_at'), state, json.dumps(values, sort_keys=True))

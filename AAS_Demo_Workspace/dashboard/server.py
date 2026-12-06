@@ -1,4 +1,4 @@
-"""Local read-only BaSyx dashboard. Standard library only; no Serial/MQTT access."""
+"""Local dashboard: verified MQTT snapshots by default; optional legacy HTTP reader."""
 import argparse
 import base64
 import copy
@@ -181,7 +181,8 @@ class LiveDashboard:
 
     def fast_loop(self):
         while not self.stop.is_set():
-            self.update('C')
+            for key in MODELS if hasattr(self.api, 'control') else ('C',):
+                self.update(key)
             self.stop.wait(.1)
 
     def slow_loop(self):
@@ -196,7 +197,11 @@ class LiveDashboard:
             due[key] = time.monotonic() + periods[key]
 
     def start(self):
-        for target in (self.fast_loop, self.slow_loop, self.history_loop):
+        if hasattr(self.api, 'start'):
+            self.api.start()
+        targets = ((self.fast_loop, self.history_loop) if hasattr(self.api, 'control')
+                   else (self.fast_loop, self.slow_loop, self.history_loop))
+        for target in targets:
             worker = threading.Thread(target=target, daemon=True)
             worker.start()
             self.threads.append(worker)
@@ -205,6 +210,8 @@ class LiveDashboard:
         self.stop.set()
         for worker in self.threads:
             worker.join(8)
+        if hasattr(self.api, 'close'):
+            self.api.close()
 
     def snapshot(self):
         with self.lock:
@@ -212,6 +219,7 @@ class LiveDashboard:
         # Recompute age on every response; cached samples never gain freshness.
         result = self.api.evaluate(items)
         result['polling'] = 'shared-cache'
+        result['transport'] = 'mqtt' if hasattr(self.api, 'control') else 'http'
         result['storage'] = {'persistent': self.store is not None, 'error': self.storage_error}
         return result
 
@@ -405,6 +413,11 @@ def handler_for(api):
                         raise ValueError()
                     if self.path=='/api/control' and data.get('command') not in ('f','r','s'):
                         raise ValueError()
+                    if hasattr(getattr(api, 'api', None), 'control'):
+                        result=api.api.control(data, status=self.path=='/api/control-status')
+                        api.store.record_command(data.get('command'),request_id,result['state'])
+                        self.json_response(result)
+                        return
                     try:
                         path=Path(os.environ['LOCALAPPDATA'])/'IIoT_AAS_Demo'/'control_bridge.json'
                         token=json.loads(path.read_text(encoding='utf-8'))['token']
@@ -438,19 +451,34 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--basyx', default='http://127.0.0.1:8082')
     parser.add_argument('--port', type=int, default=8090)
+    parser.add_argument('--transport', choices=('mqtt','http'), default='mqtt')
     parser.add_argument('--check', action='store_true', help='Print one real GET snapshot; no server')
     args = parser.parse_args()
-    api = BaSyx(args.basyx)
+    if args.transport == 'mqtt':
+        import sys
+        sys.path.insert(0, str(ROOT.parent))
+        from mqtt_dashboard import MQTTDashboard
+        api = MQTTDashboard()
+    else:
+        api = BaSyx(args.basyx)
     if args.check:
-        result = api.snapshot()
+        if args.transport == 'mqtt':
+            api.start()
+            try:
+                time.sleep(2)
+                result = api.evaluate({key:api.read(key) for key in MODELS})
+            finally:
+                api.close()
+        else:
+            result = api.snapshot()
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0 if all(x['ok'] for x in result['items'].values()) else 1
     store = HistoryStore(ROOT / 'data' / 'history.sqlite3')
     live = LiveDashboard(api, store)
     server = ThreadingHTTPServer(('127.0.0.1', args.port), handler_for(live))
-    live.start()
-    print(f'Dashboard: http://127.0.0.1:{args.port} | BaSyx: {api.base} | Viewer / operator control', flush=True)
     try:
+        live.start()
+        print(f'Dashboard: http://127.0.0.1:{args.port} | Source: {api.base} | Viewer / operator control', flush=True)
         server.serve_forever()
     except KeyboardInterrupt:
         pass

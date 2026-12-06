@@ -15,3 +15,6 @@ evidence/
 runs/
 state/
 *.zip
+
+# Local credentials for the shared MQTT broker
+/simulation/.mqtt/

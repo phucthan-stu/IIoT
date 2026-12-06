@@ -27,10 +27,12 @@ def build_workspace():
         ('02 - Khoi dong BaSyx mo phong','basyx',False),
         ('03 - Simulator A - Modbus','a',True),
         ('04 - Simulator B - OPC UA','b',True),
-        ('05 - Sync A B','sync',True),
+        ('05 - Gateway A B - MQTT','gateway',True),
+        ('07 - MQTT sang AAS','adapter',True),
         ('06 - Mo dashboard','viewer',False),
-        ('08 - Dung A B sync dashboard','stop',False),
+        ('08 - Dung mo phong MQTT','stop',False),
         ('17 - Dashboard A B C','dashboard',True),
+        ('18 - Chuan bi mo hinh C that','models-c',False),
     ]:
         tasks.append(task(label,['-B',FOLDER+'/demo.py',action],infra))
     tasks.append(task(INFRA,['-NoProfile','-ExecutionPolicy','Bypass','-File',FOLDER+'/start_infra.ps1'],command='powershell.exe'))
@@ -42,11 +44,11 @@ def build_workspace():
         ('12 - Motor C - Dung rieng C',['run_c.py','stop']),
         ('13 - Motor C - Tao mo hinh mo phong',['basyx_c.py']),
         ('14 - Motor C - Adapter MQTT',['run_c.py','adapter']),
-        ('16 - Motor C that - COM3 - F R S',['continuous_c.py','--port','COM3','--control']),
     ]:
         tasks.append(task(label,['-B',FOLDER+'/motor_c/'+args[0],*args[1:]]))
-    tasks.append({'label':'00 - Bat dau mo phong A B',
-                  'dependsOn':['03 - Simulator A - Modbus','04 - Simulator B - OPC UA','05 - Sync A B','17 - Dashboard A B C'],
+    tasks.append(task('16 - Gateway C that - MQTT COM3',['-B',FOLDER+'/mqtt_gateway_c.py','--port','COM3','--control']))
+    tasks.append({'label':'00 - Bat dau mo phong A B - MQTT',
+                  'dependsOn':['03 - Simulator A - Modbus','04 - Simulator B - OPC UA','05 - Gateway A B - MQTT','07 - MQTT sang AAS','17 - Dashboard A B C'],
                   'dependsOrder':'parallel','problemMatcher':[], 'group':{'kind':'build','isDefault':True}})
     return {'folders':[{'name':'Dieu khien demo','path':'.'}],
             'settings':{'python.defaultInterpreterPath':PYTHON,'task.allowAutomaticTasks':'off',

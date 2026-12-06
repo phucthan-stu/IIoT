@@ -6,6 +6,8 @@ Mã nguồn bàn giao để trao đổi với anh Dương: A/B mô phỏng, C m�
 
 Workspace hiện hành: [AAS_Demo_Workspace](AAS_Demo_Workspace/README.md). Xem [lệnh chạy mô phỏng A/B mỗi lần mở máy](docs/HUONG_DAN_CHAY_MO_PHONG_AB.md). Thư mục `03` cũ đã được hợp nhất vào workspace này.
 
+Luồng hiện hành dùng MQTT chung: gateway A/B/C → broker 1885 → adapter → HTTP BaSyx; snapshot đã đối soát quay về dashboard qua MQTT. Lệnh C đi dashboard → MQTT → gateway → Serial. Xem [kiến trúc MQTT](AAS_Demo_Workspace/docs/MQTT_ARCHITECTURE.md). Dừng bản `aas_sync.py` và dashboard cũ trước khi chuyển.
+
 | Phần | Thư mục / hướng dẫn |
 |---|---|
 | A/B (mã nguồn Dương, giữ ghi chú nguồn gốc) | [Hướng dẫn A/B](01_ABC_2026-11-22/01_AB_Duong/01_Huong_dan_chay_lai.md) |

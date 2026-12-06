@@ -1,7 +1,7 @@
 'use strict';
 const specs = {
- A: {title:'Motor A',source:'MÔ PHỎNG · MODBUS TCP',note:'Giá trị đã chuẩn hóa bởi adapter Dương. A/B chưa có freshness.',fields:[['MotorTemperature','Nhiệt độ motor','°C'],['MotorSpeed','Tốc độ','rpm'],['MotorCurrent','Dòng điện','A'],['OperatingState','Trạng thái mô phỏng','']]},
- B: {title:'Motor B',source:'MÔ PHỎNG · OPC UA',note:'Giá trị đã chuẩn hóa bởi adapter Dương. Không đổi Kelvin lần nữa.',fields:[['MotorTemperature','Nhiệt độ motor','°C'],['MotorSpeed','Tốc độ','rpm'],['MotorCurrent','Dòng điện','A'],['OperatingState','Trạng thái mô phỏng','']]},
+ A: {title:'Motor A',source:'MÔ PHỎNG · MODBUS TCP',note:'Gateway chuẩn hóa dữ liệu; MQTT chuyển tới adapter để ghi và đối soát AAS. Độ mới dựa trên lần gateway đọc nguồn.',fields:[['MotorTemperature','Nhiệt độ motor','°C'],['MotorSpeed','Tốc độ','rpm'],['MotorCurrent','Dòng điện','A'],['OperatingState','Trạng thái mô phỏng','']]},
+ B: {title:'Motor B',source:'MÔ PHỎNG · OPC UA',note:'Gateway đã đổi Kelvin sang °C. MQTT chuyển dữ liệu qua adapter để ghi và đối soát AAS.',fields:[['MotorTemperature','Nhiệt độ motor','°C'],['MotorSpeed','Tốc độ','rpm'],['MotorCurrent','Dòng điện','A'],['OperatingState','Trạng thái mô phỏng','']]},
  C: {title:'Motor C',source:'PHẦN CỨNG · ESP32-C3 / 28BYJ-48',note:'Bước đã phát là bộ đếm lệnh, không phải vị trí đo. Trạng thái firmware không xác nhận chuyển động cơ khí.',fields:[['CommandedSteps','Bước đã phát','bước'],['RemainingSteps','Bước còn phải phát','bước'],['ControllerState','Trạng thái bộ điều khiển',''],['Direction','Hướng lệnh',''],['CoilsEnergized','Lệnh kích cuộn dây',''],['Sequence','Sequence motor','']]},
  DHT: {title:'Môi trường tại C',source:'PHẦN CỨNG · DHT11',note:'Nhiệt độ không khí, không phải nhiệt độ cuộn dây motor. Khi đọc lỗi, AAS giữ mẫu tốt cuối.',fields:[['AmbientTemperatureC','Nhiệt độ môi trường','°C'],['RelativeHumidityPct','Độ ẩm tương đối','%RH'],['LatestAttemptValid','Lần đọc mới nhất hợp lệ',''],['Sequence','Sequence cảm biến','']]}
 };
@@ -22,8 +22,8 @@ let busy=false;let lastSuccess=0;
 async function refresh(){if(busy)return;busy=true;document.getElementById('refresh').disabled=true;try{
  const response=await fetch('/api/snapshot',{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();render(data.items);lastSuccess=Date.now();const count=Object.values(data.items).filter(x=>x.ok).length;
  if(data.storage?.error)document.getElementById('connection').title='Lỗi lưu lịch sử: '+data.storage.error;else document.getElementById('connection').title='';
- document.getElementById('connection').textContent=`API BaSyx: đọc được ${count}/4 submodel · ${data.base_url}`;
- document.getElementById('read-time').textContent=(data.storage?.error?'LỖI LƯU LỊCH SỬ: '+data.storage.error+' · ':'')+'Lần truy vấn: '+time(data.read_at)+' · Giao diện đọc bộ đệm mỗi 0,5 giây; A/B cập nhật chậm hơn C';
+ document.getElementById('connection').textContent=(data.transport==='mqtt'?'MQTT · AAS đã đối soát: ':'API BaSyx: ')+`${count}/4 nguồn · ${data.base_url}`;
+ document.getElementById('read-time').textContent=(data.storage?.error?'LỖI LƯU LỊCH SỬ: '+data.storage.error+' · ':'')+'Lần quan sát: '+time(data.read_at)+' · Giao diện đọc bộ đệm mỗi 0,5 giây';
  }catch(error){render({});document.getElementById('connection').textContent='Mất kết nối dashboard / API';document.getElementById('read-time').textContent='Lần phản hồi trước: '+(lastSuccess?time(lastSuccess):'chưa có')+' · '+error.message;
  }finally{busy=false;document.getElementById('refresh').disabled=false;}}
 document.getElementById('refresh').addEventListener('click',refresh);
@@ -35,7 +35,7 @@ historyPanel.append(el('p','note','Lịch sử lưu trên máy qua các lần kh
 const exportLink=el('a','export-link','Xuất CSV');exportLink.href='/history.csv';historyPanel.append(exportLink);
 const rangeSelect=el('select');rangeSelect.setAttribute('aria-label','Khoảng thời gian');
 for(const [v,t] of [['1','1 giờ'],['6','6 giờ'],['24','24 giờ'],['168','7 ngày'],['0','Toàn bộ còn lưu']]){const o=el('option','',t);o.value=v;rangeSelect.append(o);}historyPanel.append(rangeSelect);
-const eventPanel=el('section','card');eventPanel.append(el('h2','','Nhật ký trạng thái'));const eventList=el('div');eventPanel.append(el('p','note','Thời điểm là lúc dashboard quan sát. A/B chỉ ghi khả năng đọc API, không xác nhận độ mới dữ liệu.'),eventList);historyPanel.after(eventPanel);
+const eventPanel=el('section','card');eventPanel.append(el('h2','','Nhật ký trạng thái'));const eventList=el('div');eventPanel.append(el('p','note','Thời điểm là lúc dashboard quan sát. Chế độ MQTT theo dõi độ mới nguồn; dữ liệu HTTP cũ chỉ xác nhận khả năng đọc API.'),eventList);historyPanel.after(eventPanel);
 const chartBox=el('div','grid');historyPanel.append(chartBox);
 const historyStatus=el('p','meta');historyPanel.append(historyStatus);
 document.getElementById('cards').after(historyPanel,eventPanel);
