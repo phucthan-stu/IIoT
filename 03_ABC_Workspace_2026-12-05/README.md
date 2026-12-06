@@ -10,7 +10,7 @@ Bản mã hiện hành để anh Dương xem: C thật chạy liên tục, đi�
 
 ## Cấu hình hiện hành
 Motor C: 3 giây; DHT: 6 giây. DHT vẫn phụ thuộc luồng truyền C; mất truyền quá 3 giây có thể làm DHT stale. Lỗi trễ môi trường để xử lý sau, chưa khẳng định đã khắc phục.
-CSV tại /history.csv chứa lịch sử quan sát DHT, tối đa 1.200 dòng trong RAM; tải trước khi dừng dashboard. Không phải kho lịch sử đầy đủ và chưa chứa A/B.
+Dashboard V1.3 lưu quan sát DHT trong SQLite qua các lần khởi động, tối đa 100.000 dòng; biểu đồ hiển thị 1.200 dòng mới nhất theo bộ lọc. CSV xuất theo khoảng thời gian. Chưa có lịch sử phép đo A/B.
 
 ## Chạy trên máy hiện tại
 Mở AAS-Demo.code-workspace trong VS Code, Ctrl+Shift+B, chọn 00 - Bat dau demo ABC.
@@ -41,3 +41,8 @@ Snapshot công khai dùng `python` từ PATH và `project.example.json`. Sao ch�
 ## Bảo mật MQTT — cập nhật 06/12/2026
 
 Đã kiểm thử tài khoản và quyền đọc/ghi topic trên broker thật. Xem [hướng dẫn và kết quả](docs/MQTT_SECURITY_2026-12-06.md). Hai JSON bằng chứng được lưu trong `evidence/mqtt-security/`. Tài khoản kiểm thử đã được thu hồi theo output thao tác của người dùng. Chưa triển khai TLS.
+
+
+## Dashboard V1.3
+
+[Lịch sử bền vững, bộ lọc thời gian, CSV và nhật ký trạng thái](dashboard/V1_3_HISTORY.md). 25 kiểm thử offline đạt; cần khởi động lại riêng task 17 để áp dụng trên máy demo. Không đưa database cá nhân lên Git.

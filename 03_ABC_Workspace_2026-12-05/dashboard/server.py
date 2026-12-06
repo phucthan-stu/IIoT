@@ -6,7 +6,8 @@ import csv
 import io
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
+from history_store import HistoryStore
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
@@ -151,8 +152,10 @@ class BaSyx:
 
 class LiveDashboard:
     """Shared bounded cache. Browsers never trigger additional BaSyx reads."""
-    def __init__(self, api):
+    def __init__(self, api, store=None):
         self.api = api
+        self.store = store
+        self.storage_error = None
         self.lock = threading.Lock()
         self.stop = threading.Event()
         self.threads = []
@@ -202,6 +205,7 @@ class LiveDashboard:
         # Recompute age on every response; cached samples never gain freshness.
         result = self.api.evaluate(items)
         result['polling'] = 'shared-cache'
+        result['storage'] = {'persistent': self.store is not None, 'error': self.storage_error}
         return result
 
     def record_history(self):
@@ -210,6 +214,11 @@ class LiveDashboard:
         values, state = env['values'], env['quality']['state']
         token = (values.get('BridgeRunId'), values.get('Sequence'),
                  values.get('LastReceivedAt'), state)
+        if self.store:
+            try:
+                self.store.append(None, snap)
+            except Exception as exc:
+                self.storage_error = type(exc).__name__
         with self.lock:
             if token == self.last_history_token:
                 return
@@ -225,36 +234,63 @@ class LiveDashboard:
                 except (ValueError, KeyError, TypeError):
                     pass
             self.history.append(row)
+        if self.store:
+            try:
+                self.store.append(row, snap)
+                self.storage_error = None
+            except Exception as exc:
+                self.storage_error = type(exc).__name__
 
     def history_loop(self):
         while not self.stop.is_set():
             self.record_history()
             self.stop.wait(.5)
 
-    def history_rows(self):
+    def history_rows(self, since=None, limit=1200):
+        if self.store:
+            return self.store.rows(since=since, limit=limit)
         with self.lock:
-            return list(self.history)
+            return [r for r in self.history if not since or r['observed_at'] >= since][-limit:]
 
-    def history_csv(self):
+    def event_rows(self, since=None):
+        return self.store.rows('events', since, 200) if self.store else []
+
+    def history_csv(self, since=None):
         output = io.StringIO(newline='')
         writer = csv.DictWriter(output, fieldnames=['observed_at', 'received_at', 'session',
             'sequence', 'quality', 'temperature_c', 'humidity_pct'])
         writer.writeheader()
-        writer.writerows(self.history_rows())
+        writer.writerows(self.history_rows(since, 100000))
         return ('\ufeff' + output.getvalue()).encode('utf-8')
 
 
 def handler_for(api):
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
+            parsed = urllib.parse.urlsplit(self.path)
+            route = parsed.path
+            since = None
+            if route in ('/api/history', '/api/events', '/history.csv'):
+                try:
+                    hours = float(urllib.parse.parse_qs(parsed.query).get('hours', ['0'])[0])
+                    if not math.isfinite(hours) or not 0 <= hours <= 8760:
+                        raise ValueError()
+                    if hours:
+                        since = (datetime.now(timezone.utc)-timedelta(hours=hours)).isoformat()
+                except (ValueError, OverflowError):
+                    self.send_error(400, 'Invalid hours')
+                    return
             if self.path == '/api/snapshot':
                 body = json.dumps(api.snapshot(), ensure_ascii=False, allow_nan=False).encode('utf-8')
                 content_type = 'application/json; charset=utf-8'
-            elif self.path == '/api/history' and hasattr(api, 'history_rows'):
-                body = json.dumps(api.history_rows(), allow_nan=False).encode('utf-8')
+            elif route == '/api/history' and hasattr(api, 'history_rows'):
+                body = json.dumps(api.history_rows(since), allow_nan=False).encode('utf-8')
                 content_type = 'application/json; charset=utf-8'
-            elif self.path == '/history.csv' and hasattr(api, 'history_csv'):
-                body = api.history_csv()
+            elif route == '/api/events' and hasattr(api, 'event_rows'):
+                body = json.dumps(api.event_rows(since), allow_nan=False).encode('utf-8')
+                content_type = 'application/json; charset=utf-8'
+            elif route == '/history.csv' and hasattr(api, 'history_csv'):
+                body = api.history_csv(since)
                 content_type = 'text/csv; charset=utf-8'
             elif self.path in ('/', '/index.html', '/app.js', '/style.css'):
                 name = 'index.html' if self.path == '/' else self.path[1:]
@@ -266,7 +302,7 @@ def handler_for(api):
             self.send_response(200)
             self.send_header('Content-Type', content_type)
             self.send_header('Content-Length', str(len(body)))
-            if self.path == '/history.csv':
+            if route == '/history.csv':
                 self.send_header('Content-Disposition', 'attachment; filename="motor_c_history.csv"')
             self.send_header('Cache-Control', 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
@@ -292,7 +328,8 @@ def main():
         result = api.snapshot()
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0 if all(x['ok'] for x in result['items'].values()) else 1
-    live = LiveDashboard(api)
+    store = HistoryStore(ROOT / 'data' / 'history.sqlite3')
+    live = LiveDashboard(api, store)
     server = ThreadingHTTPServer(('127.0.0.1', args.port), handler_for(live))
     live.start()
     print(f'Dashboard: http://127.0.0.1:{args.port} | BaSyx: {api.base} | GET only', flush=True)
@@ -303,6 +340,7 @@ def main():
     finally:
         server.server_close()
         live.close()
+        store.close()
     return 0
 
 
