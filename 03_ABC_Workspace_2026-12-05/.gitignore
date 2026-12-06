@@ -7,3 +7,10 @@ state/
 .venv*/
 *.log
 project.json
+
+# Local credentials, runtime and broker backups
+mqtt.json
+passwords
+*.before-security-*
+motor_c/security_results/
+motor_c/runtime_continuous/

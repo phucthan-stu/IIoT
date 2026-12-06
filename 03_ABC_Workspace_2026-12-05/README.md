@@ -29,10 +29,15 @@ requirements.txt liệt kê các phiên bản Python package của môi trườn
 
 ## Giới hạn
 Không có encoder xác nhận chuyển động. DHT đo không khí, không phải nhiệt độ cuộn dây.
-Giữ kiến trúc A/B của Dương. Chưa triển khai MQTT authentication/ACL/TLS.
+Giữ kiến trúc A/B của Dương. Đã kiểm thử xác thực MQTT và ACL ngày 06/12/2026; chưa triển khai TLS.
 Tài liệu lịch sử có thể ghi ngưỡng/chu kỳ cũ; cấu hình hiện hành ở trên là mốc tham chiếu.
 Không đưa log chạy, state, khóa tiến trình, môi trường ảo hay dữ liệu máy chủ vào snapshot.
 
 
 ## Cấu hình mẫu đã làm sạch
 Snapshot công khai dùng `python` từ PATH và `project.example.json`. Sao chép thành `project.json`, điền đường dẫn tuyệt đối trên máy đích và chọn đúng môi trường Python trước khi chạy. Workspace chỉ mở thư mục snapshot. Bản chạy trên máy hiện tại không bị thay đổi.
+
+
+## Bảo mật MQTT — cập nhật 06/12/2026
+
+Đã kiểm thử tài khoản và quyền đọc/ghi topic trên broker thật. Xem [hướng dẫn và kết quả](docs/MQTT_SECURITY_2026-12-06.md). Hai JSON bằng chứng được lưu trong `evidence/mqtt-security/`. Tài khoản kiểm thử đã được thu hồi theo output thao tác của người dùng. Chưa triển khai TLS.

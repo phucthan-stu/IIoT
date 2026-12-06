@@ -1,0 +1,36 @@
+{
+  "utc": "2026-12-06T16:02:15.301122+00:00",
+  "scope": "local MQTT5 authentication and topic ACL; no TLS or mechanical test",
+  "results": [
+    {
+      "case": "anonymous_login",
+      "status": "PASS",
+      "detail": "CONNACK=135"
+    },
+    {
+      "case": "wrong_login",
+      "status": "PASS",
+      "detail": "CONNACK=135"
+    },
+    {
+      "case": "valid_login",
+      "status": "PASS",
+      "detail": "CONNACK=0"
+    },
+    {
+      "case": "allowed_topic_roundtrip",
+      "status": "PASS",
+      "detail": "PUBACK=0; unique payload received=True"
+    },
+    {
+      "case": "forbidden_publish",
+      "status": "PASS",
+      "detail": "PUBACK=135"
+    },
+    {
+      "case": "forbidden_subscribe",
+      "status": "INCONCLUSIVE",
+      "detail": "SUBACK=[1]; granted subscription does not prove permission to receive; delivery ACL needs a separately authorized publisher"
+    }
+  ]
+}

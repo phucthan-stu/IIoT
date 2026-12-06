@@ -23,6 +23,7 @@ from environment_tracker import EnvironmentTracker, validate_combined
 import hardware_model
 from serial_logger import Lines, utc_now
 from serial_mqtt_check import envelope
+from mqtt_credentials import configure as configure_mqtt_credentials
 
 ROOT = Path(__file__).resolve().parent
 
@@ -148,6 +149,7 @@ class Service:
         import paho.mqtt.client as mqtt
         client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id='motor-c-live-'+uuid.uuid4().hex[:12])
         self.client = client
+        configure_mqtt_credentials(client)
         client.max_queued_messages_set(8)
         client.max_inflight_messages_set(4)
         client.reconnect_delay_set(min_delay=1, max_delay=10)
