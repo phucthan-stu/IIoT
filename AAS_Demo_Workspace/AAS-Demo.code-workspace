@@ -248,13 +248,73 @@
         "problemMatcher": []
       },
       {
-        "label": "17 - Dashboard A B C",
+        "label": "17 - Dashboard C mo phong",
         "type": "process",
         "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
         "args": [
           "-B",
           "${workspaceFolder:Dieu khien demo}/demo.py",
           "dashboard"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:Dieu khien demo}",
+          "env": {
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONUNBUFFERED": "1",
+            "PYTHONPATH": ""
+          }
+        },
+        "presentation": {
+          "reveal": "always",
+          "panel": "dedicated",
+          "clear": false
+        },
+        "runOptions": {
+          "instanceLimit": 1
+        },
+        "problemMatcher": [],
+        "dependsOn": [
+          "15 - Chuan bi Docker BaSyx"
+        ]
+      },
+      {
+        "label": "19 - Gateway C mo phong",
+        "type": "process",
+        "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
+        "args": [
+          "-B",
+          "${workspaceFolder:Dieu khien demo}/demo.py",
+          "c-sim"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:Dieu khien demo}",
+          "env": {
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONUNBUFFERED": "1",
+            "PYTHONPATH": ""
+          }
+        },
+        "presentation": {
+          "reveal": "always",
+          "panel": "dedicated",
+          "clear": false
+        },
+        "runOptions": {
+          "instanceLimit": 1
+        },
+        "problemMatcher": [],
+        "dependsOn": [
+          "15 - Chuan bi Docker BaSyx"
+        ]
+      },
+      {
+        "label": "21 - Dashboard C phan cung",
+        "type": "process",
+        "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
+        "args": [
+          "-B",
+          "${workspaceFolder:Dieu khien demo}/demo.py",
+          "dashboard-serial"
         ],
         "options": {
           "cwd": "${workspaceFolder:Dieu khien demo}",
@@ -302,7 +362,10 @@
         "runOptions": {
           "instanceLimit": 1
         },
-        "problemMatcher": []
+        "problemMatcher": [],
+        "dependsOn": [
+          "15 - Chuan bi Docker BaSyx"
+        ]
       },
       {
         "label": "15 - Chuan bi Docker BaSyx",
@@ -500,6 +563,8 @@
         "args": [
           "-B",
           "${workspaceFolder:Dieu khien demo}/mqtt_gateway_c.py",
+          "--mode",
+          "serial",
           "--port",
           "COM3",
           "--control"
@@ -520,16 +585,20 @@
         "runOptions": {
           "instanceLimit": 1
         },
-        "problemMatcher": []
+        "problemMatcher": [],
+        "dependsOn": [
+          "18 - Chuan bi mo hinh C that"
+        ]
       },
       {
-        "label": "00 - Bat dau mo phong A B - MQTT",
+        "label": "00 - Demo A B C mo phong - MQTT",
         "dependsOn": [
           "03 - Simulator A - Modbus",
           "04 - Simulator B - OPC UA",
           "05 - Gateway A B - MQTT",
           "07 - MQTT sang AAS",
-          "17 - Dashboard A B C"
+          "19 - Gateway C mo phong",
+          "17 - Dashboard C mo phong"
         ],
         "dependsOrder": "parallel",
         "problemMatcher": [],
@@ -537,6 +606,19 @@
           "kind": "build",
           "isDefault": true
         }
+      },
+      {
+        "label": "20 - Demo A B C phan cung - MQTT",
+        "dependsOn": [
+          "03 - Simulator A - Modbus",
+          "04 - Simulator B - OPC UA",
+          "05 - Gateway A B - MQTT",
+          "07 - MQTT sang AAS",
+          "16 - Gateway C that - MQTT COM3",
+          "21 - Dashboard C phan cung"
+        ],
+        "dependsOrder": "parallel",
+        "problemMatcher": []
       }
     ]
   }

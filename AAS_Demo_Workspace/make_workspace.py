@@ -31,7 +31,9 @@ def build_workspace():
         ('07 - MQTT sang AAS','adapter',True),
         ('06 - Mo dashboard','viewer',False),
         ('08 - Dung mo phong MQTT','stop',False),
-        ('17 - Dashboard A B C','dashboard',True),
+        ('17 - Dashboard C mo phong','dashboard',True),
+        ('19 - Gateway C mo phong','c-sim',True),
+        ('21 - Dashboard C phan cung','dashboard-serial',True),
         ('18 - Chuan bi mo hinh C that','models-c',False),
     ]:
         tasks.append(task(label,['-B',FOLDER+'/demo.py',action],infra))
@@ -46,10 +48,17 @@ def build_workspace():
         ('14 - Motor C - Adapter MQTT',['run_c.py','adapter']),
     ]:
         tasks.append(task(label,['-B',FOLDER+'/motor_c/'+args[0],*args[1:]]))
-    tasks.append(task('16 - Gateway C that - MQTT COM3',['-B',FOLDER+'/mqtt_gateway_c.py','--port','COM3','--control']))
-    tasks.append({'label':'00 - Bat dau mo phong A B - MQTT',
-                  'dependsOn':['03 - Simulator A - Modbus','04 - Simulator B - OPC UA','05 - Gateway A B - MQTT','07 - MQTT sang AAS','17 - Dashboard A B C'],
+    hardware=task('16 - Gateway C that - MQTT COM3',['-B',FOLDER+'/mqtt_gateway_c.py','--mode','serial','--port','COM3','--control'])
+    hardware['dependsOn']=['18 - Chuan bi mo hinh C that']
+    tasks.append(hardware)
+    next(t for t in tasks if t['label']=='18 - Chuan bi mo hinh C that')['dependsOn']=[INFRA]
+    common=['03 - Simulator A - Modbus','04 - Simulator B - OPC UA','05 - Gateway A B - MQTT','07 - MQTT sang AAS']
+    tasks.append({'label':'00 - Demo A B C mo phong - MQTT',
+                  'dependsOn':[*common,'19 - Gateway C mo phong','17 - Dashboard C mo phong'],
                   'dependsOrder':'parallel','problemMatcher':[], 'group':{'kind':'build','isDefault':True}})
+    tasks.append({'label':'20 - Demo A B C phan cung - MQTT',
+                  'dependsOn':[*common,'16 - Gateway C that - MQTT COM3','21 - Dashboard C phan cung'],
+                  'dependsOrder':'parallel','problemMatcher':[]})
     return {'folders':[{'name':'Dieu khien demo','path':'.'}],
             'settings':{'python.defaultInterpreterPath':PYTHON,'task.allowAutomaticTasks':'off',
                         'files.exclude':{'**/__pycache__':True},'search.exclude':{'**/state/**':True,'**/runs/**':True}},

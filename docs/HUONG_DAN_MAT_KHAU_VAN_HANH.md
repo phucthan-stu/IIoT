@@ -25,7 +25,7 @@ Mở [http://127.0.0.1:8090](http://127.0.0.1:8090), tải lại trang, chọn *
 | Người xem, chưa đăng nhập | Xem dữ liệu, lịch sử và tải CSV |
 | Người vận hành, đã đăng nhập | Thêm quyền sửa ngưỡng cảnh báo và gửi F/R/S tới gateway C |
 
-Chỉ chạy mô phỏng A/B thì không cần đăng nhập. Đăng nhập không tự khởi động gateway hoặc board C. Muốn điều khiển C cần gateway, mô hình AAS và phần cứng đang hoạt động.
+Chỉ xem dữ liệu thì không cần đăng nhập. C mô phỏng và C thật dùng cùng mật khẩu, nhưng lệnh chỉ tới chế độ dashboard đang chọn. Đăng nhập không tự khởi động gateway hoặc board C. Với C thật, cần gateway, mô hình AAS và phần cứng đang hoạt động.
 
 Phiên đăng nhập có hạn **1 giờ**. Sau 5 lần đăng nhập thất bại trong 60 giây, đợi 60 giây kể từ lần thử thất bại gần nhất rồi thử lại.
 
@@ -39,12 +39,12 @@ Sau khi đổi, khởi động lại riêng dashboard để thu hồi các phiê
 2. Từ gốc `IIoT`, chạy lại:
 
 ```bash
-./.venv/Scripts/python.exe -B AAS_Demo_Workspace/dashboard/server.py
+./.venv/Scripts/python.exe -B AAS_Demo_Workspace/dashboard/server.py --c-mode sim
 ```
 
-3. Tải lại trình duyệt và đăng nhập bằng mật khẩu mới.
+3. Tải lại trình duyệt và đăng nhập bằng mật khẩu mới. Nếu dùng C thật, thay `--c-mode sim` bằng `--c-mode serial`.
 
-Nếu dashboard đang chạy bằng task VS Code, dừng và chạy lại task **17 - Dashboard A B C** thay cho lệnh thủ công, tránh mở hai server trên cổng 8090.
+Nếu dùng VS Code, chạy lại task **17 - Dashboard C mo phong** hoặc **21 - Dashboard C phan cung** đúng chế độ, tránh mở hai server trên cổng 8090.
 
 ## 4. Mật khẩu được lưu ở đâu?
 

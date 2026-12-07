@@ -240,7 +240,7 @@ class LiveDashboard:
             self.last_history_token = token
             row = dict(observed_at=snap['read_at'], received_at=values.get('LastReceivedAt'),
                        session=values.get('BridgeRunId'), sequence=values.get('Sequence'),
-                       quality=state, temperature_c=None, humidity_pct=None)
+                       quality=state, temperature_c=None, humidity_pct=None,source_mode=env.get('mode','serial'))
             if state == 'fresh':
                 try:
                     temp, humidity = float(values['AmbientTemperatureC']), float(values['RelativeHumidityPct'])
@@ -263,7 +263,7 @@ class LiveDashboard:
 
     def history_rows(self, since=None, limit=1200):
         if self.store:
-            return self.store.rows(since=since, limit=limit)
+            return self.store.rows(since=since, limit=limit,source_mode=getattr(getattr(self.api,'profile',None),'mode','serial'))
         with self.lock:
             return [r for r in self.history if not since or r['observed_at'] >= since][-limit:]
 
@@ -271,7 +271,8 @@ class LiveDashboard:
         return self.store.rows('events', since, 200) if self.store else []
 
     def device_rows(self, device, since=None, limit=1200):
-        return self.store.device_rows(device,since,limit) if self.store else []
+        source=self.api.source_key(device) if hasattr(self.api,'source_key') else device
+        return self.store.device_rows(source,since,limit) if self.store else []
 
     def device_csv(self, device, since=None):
         rows = self.device_rows(device,since,200000)
@@ -286,7 +287,7 @@ class LiveDashboard:
     def history_csv(self, since=None):
         output = io.StringIO(newline='')
         writer = csv.DictWriter(output, fieldnames=['observed_at', 'received_at', 'session',
-            'sequence', 'quality', 'temperature_c', 'humidity_pct'])
+                       'sequence', 'quality', 'temperature_c', 'humidity_pct','source_mode'])
         writer.writeheader()
         writer.writerows(self.history_rows(since, 100000))
         return ('\ufeff' + output.getvalue()).encode('utf-8')
@@ -329,7 +330,8 @@ def handler_for(api):
                     return
             if self.path == '/api/session':
                 self.json_response({'role':'operator' if api.auth.valid(self.session()) else 'viewer',
-                                    'configured':api.auth.path.exists(),'csrf':api.settings_token})
+                                    'configured':api.auth.path.exists(),'csrf':api.settings_token,
+                                    'c_mode':getattr(getattr(getattr(api,'api',None),'profile',None),'mode','serial')})
                 return
             if self.path == '/api/snapshot':
                 body = json.dumps(api.snapshot(), ensure_ascii=False, allow_nan=False).encode('utf-8')
@@ -342,7 +344,8 @@ def handler_for(api):
                 body = api.device_csv(device,since) if route == '/device.csv' else json.dumps(api.device_rows(device,since),allow_nan=False).encode('utf-8')
                 content_type = 'text/csv; charset=utf-8' if route == '/device.csv' else 'application/json; charset=utf-8'
             elif route == '/api/alerts' and getattr(api,'store',None):
-                body = json.dumps({'current':api.store.alert_status(), 'events':api.store.rows('alerts',since,200),
+                body = json.dumps({'current':api.store.alert_status(), 'events':api.store.rows('alerts',since,200,
+                                   source_mode=getattr(getattr(getattr(api,'api',None),'profile',None),'mode','serial')),
                                    'settings_token':api.settings_token},allow_nan=False).encode('utf-8')
                 content_type = 'application/json; charset=utf-8'
             elif route == '/api/history' and hasattr(api, 'history_rows'):
@@ -415,7 +418,7 @@ def handler_for(api):
                         raise ValueError()
                     if hasattr(getattr(api, 'api', None), 'control'):
                         result=api.api.control(data, status=self.path=='/api/control-status')
-                        api.store.record_command(data.get('command'),request_id,result['state'])
+                        api.store.record_command(data.get('command'),request_id,result['state'],source_mode=api.api.profile.mode)
                         self.json_response(result)
                         return
                     try:
@@ -452,13 +455,17 @@ def main():
     parser.add_argument('--basyx', default='http://127.0.0.1:8082')
     parser.add_argument('--port', type=int, default=8090)
     parser.add_argument('--transport', choices=('mqtt','http'), default='mqtt')
+    parser.add_argument('--c-mode', choices=('sim','serial'),help='C source: MQTT defaults to sim; legacy HTTP uses serial')
     parser.add_argument('--check', action='store_true', help='Print one real GET snapshot; no server')
     args = parser.parse_args()
+    args.c_mode=args.c_mode or ('sim' if args.transport=='mqtt' else 'serial')
+    if args.transport=='http' and args.c_mode!='serial':
+        parser.error('C simulation is available through MQTT only; use --transport mqtt --c-mode sim')
     if args.transport == 'mqtt':
         import sys
         sys.path.insert(0, str(ROOT.parent))
         from mqtt_dashboard import MQTTDashboard
-        api = MQTTDashboard()
+        api = MQTTDashboard(c_mode=args.c_mode)
     else:
         api = BaSyx(args.basyx)
     if args.check:

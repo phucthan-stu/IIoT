@@ -1,4 +1,4 @@
-"""Existing ESP32 Serial firmware <-> shared MQTT; never writes AAS or opens a web bridge."""
+"""C simulation or existing ESP32 Serial firmware <-> shared MQTT, with explicit source isolation."""
 import argparse
 from pathlib import Path
 import sys
@@ -10,33 +10,50 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / 'motor_c'))
 from continuous_c import Service, Log, owner_lock
 from mqtt_bus import Bus, TELEMETRY, COMMAND, RESULT, valid_id
 from freshness import timestamp
+from c_profiles import profile
+from c_motor_model import MotorModel
 
 
 class Gateway(Service):
-    def __init__(self, port, log, control=False, bus=None):
+    def __init__(self, port, log, control=False, bus=None, mode='serial'):
         super().__init__(port, log, control=control)
-        self.bus = bus or Bus('gateway_c', (COMMAND,), self.command)
+        self.profile=profile(mode)
+        self.bus = bus or Bus('gateway_c', (self.profile.command,), self.command)
         self.ready = self.bus.ready
-        self.topic = TELEMETRY['C']
+        self.topic = self.profile.telemetry
         # Reuse Serial framing/reset detection. The legacy serial loop publishes through this shim.
         self.client = SimpleNamespace(publish=self.telemetry)
         self.command_deadlines = {}
+        self.predictor=None
+        self.prediction_session=None
 
     def telemetry(self, topic, body, qos=1, retain=False):
         from mqtt_bus import decode
         envelope = decode(body)
-        message = dict(schema_version=1, device='C', session=envelope['bridge_run_id'],
+        if envelope.get('source_kind')!=self.profile.source_kind:
+            raise ValueError('Gateway source kind does not match selected mode')
+        from environment_tracker import validate_combined
+        import json
+        raw=validate_combined(json.dumps(envelope['telemetry']).encode())
+        with self.command_lock:
+            if self.prediction_session!=envelope['bridge_run_id']:
+                self.predictor=MotorModel()
+                self.predictor.seed(raw,time.monotonic())
+                self.prediction_session=envelope['bridge_run_id']
+            prediction=self.predictor.prediction(time.monotonic())
+        message = dict(schema_version=1, device=self.profile.motor, mode=self.profile.mode,
+                       session=envelope['bridge_run_id'], prediction=prediction,
                        sequence=envelope['bridge_index'], sampled_at=timestamp(envelope['pc_received_at']),
                        envelope=envelope)
-        return SimpleNamespace(rc=0 if self.bus.publish(TELEMETRY['C'], message) else 4)
+        return SimpleNamespace(rc=0 if self.bus.publish(self.profile.telemetry, message) else 4)
 
     def report(self, request_id):
         result = self.command_results[request_id]
-        self.bus.publish(RESULT, dict(id=request_id, state=result['state'],
+        self.bus.publish(self.profile.result, dict(id=request_id, state=result['state'],mode=self.profile.mode,
             target_session=result.get('target_session'), command=result.get('command')))
 
     def command(self, topic, data):
-        if topic != COMMAND or not isinstance(data, dict) or not valid_id(data.get('id')):
+        if topic != self.profile.command or not isinstance(data, dict) or not valid_id(data.get('id')):
             raise ValueError('Invalid MQTT command')
         request_id, now = data['id'], time.time()
         with self.command_lock:
@@ -49,7 +66,7 @@ class Gateway(Service):
                     self.command_results.pop(old)
                     self.command_deadlines.pop(old, None)
             if len(self.command_results) >= 200:
-                self.bus.publish(RESULT, dict(id=request_id, target_session=data.get('target_session'), state='rejected'))
+                self.bus.publish(self.profile.result, dict(id=request_id, target_session=data.get('target_session'), state='rejected',mode=self.profile.mode))
                 return
             created, expires = data.get('created_at'), data.get('expires_at')
             if type(created) not in (int,float) or type(expires) not in (int,float):
@@ -58,6 +75,7 @@ class Gateway(Service):
             state = 'expired' if not valid_time or expires <= now else 'rejected'
             previous = self.pending_web_id
             if (valid_time and expires > now and data.get('target_session') == self.state.active
+                    and data.get('mode',self.profile.mode)==self.profile.mode
                     and data.get('command') in ('f','r','s')
                     and self.submit_command(data['command'], request_id=request_id)):
                 state = 'queued'
@@ -73,10 +91,14 @@ class Gateway(Service):
     def send_pending(self, device):
         with self.command_lock:
             request_id = self.pending_web_id
+            pending=self.pending_command
             if request_id and self.command_results[request_id].get('target_session') != self.state.active:
                 self.pending_command = None
             try:
                 super().send_pending(device)
+                if (pending and request_id and self.command_results[request_id]['state']=='sent'
+                        and self.predictor is not None):
+                    self.predictor.command(pending[0],time.monotonic(),request_id)
             finally:
                 if request_id:
                     self.report(request_id)
@@ -102,8 +124,13 @@ class Gateway(Service):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', default='COM3')
+    parser.add_argument('--mode', choices=('sim','serial'), default='serial')
     parser.add_argument('--control', action='store_true', help='Allow authenticated MQTT F/R/S commands')
     args = parser.parse_args()
+    if args.mode=='sim':
+        from c_simulator import run
+        run(args.control)
+        return
     log = Log(Path(__file__).resolve().parent/'motor_c'/'runtime_continuous')
     try:
         with owner_lock():

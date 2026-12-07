@@ -6,10 +6,13 @@ from pathlib import Path
 import threading
 import time
 import uuid
+from c_profiles import PROFILES
 
 PREFIX = 'iiot/v1/'
 TELEMETRY = {key: PREFIX + 'motor-' + key.lower() + '/telemetry' for key in ('A', 'B', 'C')}
 TWINS = {key: PREFIX + 'twin/' + key for key in ('A', 'B', 'C', 'DHT')}
+TELEMETRY['C_SIM'] = PROFILES['sim'].telemetry
+TWINS.update({key:PREFIX+'twin/'+key for key in ('C_SIM','DHT_SIM')})
 COMMAND = PREFIX + 'motor-c/command'
 RESULT = PREFIX + 'motor-c/command-result'
 

@@ -42,8 +42,8 @@ def validate_combined(raw):
 
 
 class EnvironmentTracker:
-    def __init__(self):
-        self.transport = Tracker(validator=validate_combined)
+    def __init__(self, source_kind='esp32_serial'):
+        self.transport = Tracker(validator=validate_combined, source_kind=source_kind)
         self.lock = threading.RLock()
         self.current = None
         self.good = None

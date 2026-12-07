@@ -6,7 +6,7 @@ from workspace_config import configuration
 ROOT = Path(__file__).resolve().parent
 C = configuration()
 STATE = ROOT/'state'
-SERVICES = ('a', 'b', 'sync', 'gateway', 'adapter', 'dashboard')
+SERVICES = ('a', 'b', 'sync', 'gateway', 'adapter', 'c-sim', 'dashboard','dashboard-serial')
 STATE.mkdir(exist_ok=True)
 sys.dont_write_bytecode = True
 sys.path.append(C['borrow'])
@@ -167,7 +167,8 @@ def child(mode, target):
         assert report['passed'] and independent['all_passed'], 'Recovery FAIL; inspect run folder'
     else:
         sys.path.insert(0,str(Path(target).parent))
-        sys.argv=[target]; runpy.run_path(target,run_name='__main__')
+        arguments={'c-sim':['--mode','sim','--control'],'dashboard-serial':['--c-mode','serial']}.get(mode,[])
+        sys.argv=[target,*arguments]; runpy.run_path(target,run_name='__main__')
 
 def forward_output(stream):
     try:
@@ -199,8 +200,10 @@ def launch(mode):
             wait('OPC UA B protocol',lambda:source_ready('b'),30)
         if mode=='recovery':
             free(15020); free(4840); folder=prepare_recovery(); target=folder/'run_recovery.py'
-        elif mode=='dashboard':
+        elif mode in ('dashboard','dashboard-serial'):
             free(8090); target=ROOT/'dashboard'/'server.py'
+        elif mode=='c-sim':
+            target=ROOT/'mqtt_gateway_c.py'
         elif mode in ('gateway','adapter'):
             target=ROOT/('mqtt_gateway_ab.py' if mode=='gateway' else 'mqtt_aas_adapter.py')
         else: target=Path(C['source'])/{'a':'motor_a_modbus.py','b':'motor_b_opcua.py','sync':'aas_sync.py'}[mode]
@@ -230,7 +233,7 @@ def launch(mode):
 def stop_all():
     gate=Lock('admission')
     try:
-        active=[s for s in ('sync','gateway','adapter','a','b','dashboard') if busy(s)]
+        active=[s for s in SERVICES if busy(s)]
         for s in active: (STATE/(s+'.stop')).write_text('stop project-owned job')
     finally: gate.close()
     wait('Project tasks stopped',lambda:not any(busy(s) for s in active),70)
@@ -277,10 +280,14 @@ def main():
             import aas_bootstrap
             aas_bootstrap.main()
             models()
+            import c_sim_models
+            c_sim_models.bootstrap()
             from mqtt_bus import Bus
             probe=Bus('dashboard')
             try: probe.start()
             finally: probe.close()
+            # Reload bind-mounted ACL changes without restarting the shared broker.
+            compose('exec','-T','mqtt','kill','-HUP','1')
             print('BaSyx, MQTT and A/B models ready. Serial not started.')
         finally: lock.close()
     elif action=='viewer':

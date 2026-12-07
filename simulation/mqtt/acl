@@ -6,6 +6,9 @@ user gateway_c
 topic write iiot/v1/motor-c/telemetry
 topic read iiot/v1/motor-c/command
 topic write iiot/v1/motor-c/command-result
+topic write iiot/v1/motor-c-sim/telemetry
+topic read iiot/v1/motor-c-sim/command
+topic write iiot/v1/motor-c-sim/command-result
 
 user aas_adapter
 topic read iiot/v1/+/telemetry
@@ -15,3 +18,5 @@ user dashboard
 topic read iiot/v1/twin/+
 topic write iiot/v1/motor-c/command
 topic read iiot/v1/motor-c/command-result
+topic write iiot/v1/motor-c-sim/command
+topic read iiot/v1/motor-c-sim/command-result

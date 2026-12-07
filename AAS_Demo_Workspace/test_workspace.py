@@ -33,7 +33,7 @@ class WorkspaceTests(unittest.TestCase):
         tasks = build_workspace()['tasks']['tasks']
         default = next(task for task in tasks if task.get('group', {}).get('isDefault'))
         actions = {task['args'][-1] for task in tasks if task['label'] in default['dependsOn']}
-        self.assertEqual(actions, {'a', 'b', 'gateway', 'adapter', 'dashboard'})
+        self.assertEqual(actions, {'a', 'b', 'gateway', 'adapter', 'c-sim','dashboard'})
         self.assertEqual(len({task['label'] for task in tasks}), len(tasks))
 
     def test_basyx_prepares_current_compose_and_models_only(self):
@@ -41,10 +41,12 @@ class WorkspaceTests(unittest.TestCase):
              patch.object(demo, 'compose') as compose, patch.object(demo, 'wait'), \
              patch.object(demo, 'models'), patch('aas_bootstrap.main') as bootstrap, \
              patch('prepare_mqtt.prepare'), patch('mqtt_bus.Bus'), \
+             patch('c_sim_models.bootstrap'), \
              patch.object(demo.sys, 'argv', ['demo.py', 'basyx']):
             with contextlib.redirect_stdout(io.StringIO()):
                 demo.main()
-            compose.assert_called_once_with('up', '-d')
+            self.assertEqual(compose.call_args_list[0].args,('up','-d'))
+            self.assertEqual(compose.call_args_list[1].args,('exec','-T','mqtt','kill','-HUP','1'))
             bootstrap.assert_called_once_with()
 
     def test_dashboard_child_can_import_its_local_modules(self):

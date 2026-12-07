@@ -40,11 +40,11 @@ class HistoryStore:
         with self.lock:
             return {'thresholds': dict(self.thresholds), 'states': dict(self.alert_states)}
 
-    def record_command(self, command, request_id, state):
+    def record_command(self, command, request_id, state,source_mode='serial'):
         from datetime import datetime, timezone
         stamp=datetime.now(timezone.utc).isoformat()
         event={'observed_at':stamp,'device':'C command','previous':command,
-               'state':state,'request_id':request_id,'actor':'operator'}
+               'state':state,'request_id':request_id,'actor':'operator','source_mode':source_mode}
         with self.lock, self.db:
             self.db.execute('INSERT INTO events(stamp,body) VALUES (?,?)',(stamp,json.dumps(event)))
 
@@ -54,6 +54,7 @@ class HistoryStore:
                 self.db.execute('INSERT INTO history(stamp,body) VALUES (?,?)',
                                 (row['observed_at'], json.dumps(row, allow_nan=False)))
             for key, item in snapshot['items'].items():
+                key=item.get('source_key',key)
                 state = item['quality']['state'] if item['ok'] else 'unavailable'
                 # A/B have no source freshness: only API availability can be asserted.
                 if key in ('A', 'B') and item['ok'] and item.get('transport') != 'mqtt':
@@ -88,7 +89,7 @@ class HistoryStore:
                     event = dict(observed_at=snapshot['read_at'], field=field,
                                  previous=self.alert_states.get(field), state=alarm,
                                  value=value if value is not None and math.isfinite(value) else None,
-                                 threshold=threshold)
+                                 threshold=threshold,source_mode=env.get('mode','serial'))
                     self.db.execute('INSERT INTO alerts(stamp,body) VALUES (?,?)',
                                     (snapshot['read_at'],json.dumps(event,allow_nan=False)))
                     self.alert_states[field] = alarm
@@ -98,7 +99,7 @@ class HistoryStore:
             self.db.execute('DELETE FROM alerts WHERE id <= (SELECT MAX(id)-10000 FROM alerts)')
 
     def device_rows(self, device, since=None, limit=1200):
-        if device not in ('A','B','C','DHT'):
+        if device not in ('A','B','C','DHT','C_SIM','DHT_SIM'):
             raise ValueError('Invalid device')
         with self.lock:
             sql = 'SELECT body FROM devices WHERE device=?'
@@ -109,12 +110,17 @@ class HistoryStore:
             rows = self.db.execute(sql+' ORDER BY id DESC LIMIT ?',params+[min(int(limit),200000)]).fetchall()
         return [json.loads(r[0]) for r in reversed(rows)]
 
-    def rows(self, table='history', since=None, limit=1200):
+    def rows(self, table='history', since=None, limit=1200,source_mode=None):
         if table not in ('history','events','alerts'):
             raise ValueError('Invalid table')
         limit = min(max(int(limit), 1), 100000)
         with self.lock:
             clause, params = (' WHERE stamp >= ?', [since]) if since else ('', [])
+            if source_mode is not None:
+                if source_mode not in ('sim','serial'):
+                    raise ValueError('Invalid source mode')
+                clause+=(' AND ' if clause else ' WHERE ')+"COALESCE(json_extract(body,'$.source_mode'),'serial')=?"
+                params.append(source_mode)
             values = self.db.execute('SELECT body FROM '+table+clause+' ORDER BY id DESC LIMIT ?',
                                      params+[limit]).fetchall()
         return [json.loads(x[0]) for x in reversed(values)]

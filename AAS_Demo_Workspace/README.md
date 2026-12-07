@@ -2,11 +2,11 @@
 
 Thư mục làm việc chính sau hợp nhất ngày 07/12/2026. Giữ mã Motor C, firmware, dashboard, log, backup và database hiện có.
 
-## Chạy mô phỏng A/B
+## Chạy mô phỏng A/B/C
 
 Từ gốc `IIoT`, dùng [hướng dẫn Git Bash](../docs/HUONG_DAN_CHAY_MO_PHONG_AB.md).
 
-Hoặc mở `AAS-Demo.code-workspace` bằng VS Code, nhấn **Ctrl+Shift+B**, chọn **00 - Bat dau mo phong A B - MQTT**. Task chuẩn bị Docker/BaSyx/MQTT và mô hình A/B, rồi chạy A, B, gateway A/B, adapter và dashboard. Dừng các tiến trình cũ, đặc biệt `aas_sync.py` và dashboard, trước khi chuyển.
+Hoặc mở `AAS-Demo.code-workspace` bằng VS Code, nhấn **Ctrl+Shift+B**, chọn **00 - Demo A B C mo phong - MQTT**. Task chuẩn bị Docker/BaSyx/MQTT, mô hình A/B và AAS C mô phỏng, rồi chạy 6 chương trình: A, B, gateway A/B, adapter, C mô phỏng và dashboard. Dừng các tiến trình cũ trước khi chuyển. Không mở COM hoặc gửi lệnh tới board.
 
 Mở http://127.0.0.1:8090. Task 06 mở trang khi dashboard đã chạy. Task **08 - Dung mo phong MQTT** chỉ dừng tiến trình do launcher quản lý; chương trình chạy thủ công cần Ctrl+C tại terminal riêng. Docker vẫn chạy. Từ gốc repo, chạy `docker compose -f simulation/compose.yaml stop` để dừng hạ tầng và giữ dữ liệu.
 
@@ -22,11 +22,15 @@ Mở http://127.0.0.1:8090. Task 06 mở trang khi dashboard đã chạy. Task *
 
 ## Motor C và dữ liệu
 
-Task 09–14 là công cụ C mô phỏng cũ tại broker 1883. Task 18 chuẩn bị mô hình C thật; task 16 chạy gateway C qua broker chung 1885, dùng COM3 và nhận lệnh MQTT từ dashboard đã đăng nhập. Cần board sẵn sàng; gửi S và quan sát motor dừng trước khi Ctrl+C. Task mặc định chỉ chạy A/B qua MQTT, adapter và dashboard; không mở COM.
+Task 09–14 là công cụ C mô phỏng lịch sử tại broker 1883, không dùng cho luồng hiện hành. Task 19 là C mô phỏng mới tại broker 1885, cùng schema và F/R/S với C thật nhưng topic/AAS riêng. Task 17 mở dashboard `--c-mode sim`; task 21 mở `--c-mode serial`.
+
+Để chuyển sang phần cứng: dừng demo mô phỏng trước, chọn riêng **20 - Demo A B C phan cung - MQTT**. Task này chuẩn bị mô hình C thật và gateway COM3; không tự phát lệnh quay. Gửi S và quan sát motor dừng trước khi Ctrl+C gateway thật. Không chạy `continuous_c.py` cũ cùng gateway mới.
 
 Lịch sử dashboard lưu tại `dashboard/data/history.sqlite3`; database và các file WAL/SHM không đưa lên Git. Dữ liệu AAS nằm trong Docker volume ngoài thư mục mã nguồn.
 
-A/B có freshness nguồn trong snapshot MQTT; AAS A/B vẫn giữ 4 thuộc tính cũ. C không có encoder; DHT đo không khí. [Điều khiển MQTT hiện hành](docs/MQTT_ARCHITECTURE.md); [điều khiển HTTP cũ](dashboard/V1_5_CONTROL.md), [bảo mật broker C cũ](docs/MQTT_SECURITY_2026-12-06.md).
+A/B có freshness nguồn trong snapshot MQTT; AAS A/B vẫn giữ 4 thuộc tính cũ. C có bảng **Digital Twin C · Dự kiến / phản hồi**: mô hình lý tưởng 512 bước/lệnh, 4 ms/bước đối chiếu với bộ đếm nguồn đã quan sát. Đây không phải góc quay đo bằng encoder. DHT mô phỏng được gắn nhãn giả lập; DHT11 thật đo không khí. Lịch sử/CSV C được tách theo mode.
+
+[Điều khiển MQTT hiện hành](docs/MQTT_ARCHITECTURE.md); [điều khiển HTTP cũ](dashboard/V1_5_CONTROL.md), [bảo mật broker C cũ](docs/MQTT_SECURITY_2026-12-06.md).
 
 ## Kiểm tra
 

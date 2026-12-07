@@ -16,8 +16,9 @@ from hardware_model import (API, SM_PATH, STALE_SECONDS, SHELL_ID, SUBMODEL_ID,
 
 
 class Tracker:
-    def __init__(self, validator=validate_line):
+    def __init__(self, validator=validate_line, source_kind='esp32_serial'):
         self.validator = validator
+        self.source_kind = source_kind
         self.lock = threading.Lock()
         self.sample = None
         self.last_received_at = None
@@ -37,7 +38,7 @@ class Tracker:
             raise ValueError("hardware_envelope_fields")
         if type(sample["schema_version"]) is not int or sample["schema_version"] != 1:
             raise ValueError("hardware_schema_version")
-        if sample["source_kind"] != "esp32_serial":
+        if sample["source_kind"] != self.source_kind:
             raise ValueError("hardware_source_kind")
         if not isinstance(sample["bridge_run_id"], str):
             raise ValueError("bridge_run_id")

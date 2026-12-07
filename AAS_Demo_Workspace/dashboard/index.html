@@ -5,5 +5,5 @@
 <section class="connection"><strong id="connection">Đang đọc API…</strong><span id="read-time">Chưa có lần đọc thành công</span><button id="refresh" type="button">Đọc lại</button></section>
 <p class="notice">Snapshot đã đối soát AAS không xác nhận chuyển động cơ khí. Kiểm tra nhãn độ mới trước khi sử dụng dữ liệu.</p>
 <div class="grid" id="cards"></div>
-<footer><strong>Luồng dữ liệu</strong><p>A/B: Modbus TCP / OPC UA → gateway → MQTT → adapter → HTTP → BaSyx</p><p>C: ESP32-C3 → USB Serial → gateway → MQTT → adapter → HTTP → BaSyx</p><p>Adapter gửi snapshot đã đối soát qua MQTT tới dashboard. Lệnh F/R/S: dashboard → MQTT → gateway C → Serial; kết quả trở lại qua MQTT.</p></footer>
+<footer><strong>Luồng dữ liệu</strong><p>A/B: Modbus TCP / OPC UA → gateway → MQTT → adapter → HTTP → BaSyx</p><p>C: nguồn Python mô phỏng hoặc ESP32-C3 qua Serial → gateway → MQTT → adapter → HTTP → BaSyx</p><p>Hai chế độ C có topic và AAS riêng. Dashboard chỉ điều khiển nguồn đã chọn khi khởi động. Mô hình dự kiến đối chiếu với phản hồi bộ điều khiển, không đo góc quay cơ khí.</p></footer>
 </main></body></html>

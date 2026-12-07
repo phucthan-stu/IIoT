@@ -14,6 +14,10 @@ const download=el('a','export-link','Tải CSV thiết bị');toolbar.append(dev
 const deviceNote=el('p','note'),statistics=el('div','summary-grid'),deviceChart=el('div'),deviceStatus=el('p','meta');devices.append(deviceNote,statistics,deviceChart,deviceStatus);
 const fields={A:[['MotorTemperature','Nhiệt độ (°C)'],['MotorSpeed','Tốc độ (rpm)'],['MotorCurrent','Dòng điện (A)']],B:[['MotorTemperature','Nhiệt độ (°C)'],['MotorSpeed','Tốc độ (rpm)'],['MotorCurrent','Dòng điện (A)']],C:[['CommandedSteps','Số bước lệnh đã phát'],['RemainingSteps','Số bước còn phải phát']],DHT:[['AmbientTemperatureC','Nhiệt độ không khí (°C)'],['RelativeHumidityPct','Độ ẩm (%RH)']]};
 let deviceBusy=false;
+function updateCMode(mode){
+ deviceSelect.options[2].textContent=mode==='sim'?'Motor C · Mô phỏng':'Motor C · Phần cứng';
+ deviceSelect.options[3].textContent=mode==='sim'?'Môi trường C · Giả lập':'Môi trường DHT11 · Phần cứng';
+}
 function chooseMetric(){metricSelect.replaceChildren();for(const [v,t] of fields[deviceSelect.value]){const o=el('option','',t);o.value=v;metricSelect.append(o);}}
 async function loadDevice(){
  if(deviceBusy)return;deviceBusy=true;

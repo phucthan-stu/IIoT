@@ -230,7 +230,8 @@ class Service:
             if request_id:
                 self.command_results[request_id]['state']='sent'
             self.log.event('command', {'kind':'sent', 'command':command})
-            print('Sent '+command.upper()+'; check telemetry and motor for result.', flush=True)
+            target=getattr(self,'command_target','Serial')
+            print('Sent '+command.upper()+' to '+target+'; check telemetry for result.', flush=True)
 
     def serial_loop(self):
         import serial

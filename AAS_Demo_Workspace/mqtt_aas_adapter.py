@@ -19,6 +19,9 @@ from environment_tracker import EnvironmentTracker, validate_combined
 import hardware_model
 from mqtt_bus import Bus, TELEMETRY, TWINS, OrderedSamples
 import json
+from c_profiles import PROFILES
+from c_motor_model import comparison
+import c_sim_models
 
 
 def iso(stamp):
@@ -58,8 +61,9 @@ class Samples:
         self.lock = threading.RLock()
         self.order = OrderedSamples()
         self.ab = {}
-        self.environment = None
-        self.c_session = None
+        self.environments = {}
+        self.c_sessions = {}
+        self.comparisons = {}
 
     def receive(self, topic, message):
         key = next((k for k, value in TELEMETRY.items() if value == topic), None)
@@ -77,19 +81,27 @@ class Samples:
                 self.order.accept(key, message)
                 self.ab[key] = copy.deepcopy(message)
             else:
+                selected=PROFILES['sim' if key=='C_SIM' else 'serial']
+                if message.get('mode',selected.mode)!=selected.mode:
+                    raise ValueError('C topic/mode mismatch')
                 body = message['envelope']
                 validate_combined(json.dumps(body['telemetry']).encode())
+                if body.get('source_kind')!=selected.source_kind:
+                    raise ValueError('C source kind does not match its namespace')
                 if body['bridge_run_id'] != message['session'] or body['bridge_index'] != message['sequence']:
                     raise ValueError('C envelope identity mismatch')
+                reference=comparison(message.get('prediction'),body['telemetry'])
                 old = dict(self.order.latest)
                 try:
                     self.order.accept(key, message)
-                    tracker = self.environment if self.c_session == message['session'] else EnvironmentTracker()
+                    tracker = (self.environments[key] if self.c_sessions.get(key)==message['session']
+                               else EnvironmentTracker(source_kind=selected.source_kind))
                     tracker.accept({'payload': body, 'qos': 1, 'retain': False})
                 except Exception:
                     self.order.latest = old
                     raise
-                self.environment, self.c_session = tracker, message['session']
+                self.environments[key], self.c_sessions[key] = tracker, message['session']
+                self.comparisons[key]=reference
 
     def snapshot(self, key):
         with self.lock:
@@ -100,24 +112,30 @@ class Samples:
                 age = max(0, time.time() - message['sampled_at'])
                 values = copy.deepcopy(message['values'])
                 fresh = 'fresh' if age < 3 else 'stale'
-                return values, message['sampled_at'], message['session'], message['sequence'], fresh, message['sampled_at'] + 3
-            if self.environment is None:
+                return values, message['sampled_at'], message['session'], message['sequence'], fresh, message['sampled_at'] + 3, None
+            simulation=key in ('C_SIM','DHT_SIM')
+            motor_key='C_SIM' if simulation else 'C'
+            tracker=self.environments.get(motor_key)
+            if tracker is None:
                 return None
-            self.environment.tick()
-            state = self.environment.snapshot()
-            if key == 'C':
-                values = hardware_model.values_for(self.environment.transport.snapshot())
+            tracker.tick()
+            state = tracker.snapshot()
+            if key in ('C','C_SIM'):
+                model=c_sim_models.MOTOR if simulation else hardware_model
+                values = model.values_for(tracker.transport.snapshot())
                 stamp = datetime.fromisoformat(state['sample']['pc_received_at']).timestamp()
                 deadline = stamp + hardware_model.STALE_SECONDS
             else:
-                values = environment_model.values_for(state)
+                model=c_sim_models.ENVIRONMENT if simulation else environment_model
+                values = model.values_for(state)
                 stamp = (datetime.fromisoformat(state['last_received_at']).timestamp()
                          if state['last_received_at'] else datetime.fromisoformat(state['sample']['pc_received_at']).timestamp())
-                remaining = (self.environment.good_mono + environment_model.STALE_SECONDS - time.monotonic()
-                             if self.environment.good_mono is not None else 0)
+                remaining = (tracker.good_mono + environment_model.STALE_SECONDS - time.monotonic()
+                             if tracker.good_mono is not None else 0)
                 transport_stamp = datetime.fromisoformat(state['sample']['pc_received_at']).timestamp()
                 deadline = min(time.time() + remaining, transport_stamp + hardware_model.STALE_SECONDS)
-            return values, stamp, self.c_session, state['sample']['bridge_index'], values['Freshness'], deadline
+            reference=copy.deepcopy(self.comparisons.get(motor_key)) if key in ('C','C_SIM') else None
+            return values, stamp, self.c_sessions[motor_key], state['sample']['bridge_index'], values['Freshness'], deadline, reference
 
 
 class Adapter:
@@ -136,14 +154,15 @@ class Adapter:
 
     def writer(self, key):
         last, last_item, last_deadline, heartbeat = None, None, 0, 0
-        model = hardware_model if key == 'C' else environment_model
-        api = model.API(Sink(), base=os.environ.get('AAS_BASE_URL','http://127.0.0.1:8082')) if key in ('C', 'DHT') else None
+        model = {'C':hardware_model,'DHT':environment_model,'C_SIM':c_sim_models.MOTOR,
+                 'DHT_SIM':c_sim_models.ENVIRONMENT}.get(key)
+        api = model.API(Sink(), base=os.environ.get('AAS_BASE_URL','http://127.0.0.1:8082')) if model else None
         while not self.stop.is_set():
             sample = self.samples.snapshot(key)
             if sample is None:
                 self.stop.wait(.1)
                 continue
-            values, stamp, session, sequence, freshness, deadline = sample
+            values, stamp, session, sequence, freshness, deadline, reference = sample
             identity = (values, stamp, session, freshness)
             if identity != last:
                 try:
@@ -162,6 +181,10 @@ class Adapter:
                     last_item = dict(key=key, ok=True, values=display, read_at=iso(stamp),
                                      quality={'state':freshness,'age_seconds':round(max(0,time.time()-stamp),3)},
                                      transport='mqtt', aas_verified=True)
+                    if key not in ('A','B'):
+                        last_item.update(mode='sim' if key.endswith('_SIM') else 'serial',
+                                         source_kind='simulator' if key.endswith('_SIM') else 'esp32_serial',
+                                         comparison=reference,shell_id=model.SHELL_ID,submodel_id=model.SUBMODEL_ID)
                     last, last_deadline = copy.deepcopy(identity), deadline
                     print(key + ' basyx_verified seq=' + str(sequence) + ' ' + freshness, flush=True)
                 except Exception as exc:
