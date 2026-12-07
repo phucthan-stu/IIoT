@@ -101,7 +101,7 @@ Chỉ thực hiện khi board và dây nối đã sẵn sàng. Giữ adapter và
 ./.venv/Scripts/python.exe -B AAS_Demo_Workspace/mqtt_gateway_c.py --port COM3 --control
 ```
 
-Gateway dùng firmware Serial hiện có, không cần flash lại để thêm MQTT trên PC. Để điều khiển web, tạo mật khẩu bằng `./.venv/Scripts/python.exe -B AAS_Demo_Workspace/dashboard/operator_auth.py`, đăng nhập tab Điều khiển C rồi gửi F/R/S.
+Gateway dùng firmware Serial hiện có, không cần flash lại để thêm MQTT trên PC. Để điều khiển web, [tạo mật khẩu vận hành](HUONG_DAN_MAT_KHAU_VAN_HANH.md), đăng nhập tab Điều khiển C rồi gửi F/R/S.
 
 Gửi S và quan sát motor dừng trước khi Ctrl+C gateway C. Ctrl+C không tự gửi lệnh dừng. `sent` chỉ xác nhận ghi byte Serial. Xem [kiến trúc MQTT](../AAS_Demo_Workspace/docs/MQTT_ARCHITECTURE.md).
 
