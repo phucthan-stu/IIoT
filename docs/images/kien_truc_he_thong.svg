@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1240" viewBox="0 0 1200 1240" role="img" aria-labelledby="title desc">
+  <title id="title">Kiến trúc IIoT: giám sát và điều khiển C</title>
+  <desc id="desc">Hai cột đọc từ trên xuống. Giám sát đi qua gateway, MQTT, adapter, BaSyx, snapshot và dashboard. Điều khiển đi từ trình duyệt qua dashboard và MQTT đến gateway C. Các khối lặp lại biểu diễn cùng thành phần.</desc>
+  <defs>
+    <marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#216a95"/></marker>
+    <marker id="orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#a95816"/></marker>
+    <style>
+      text {font-family: 'Segoe UI', Arial, sans-serif; fill:#18354a}
+      .title {font-size:27px;font-weight:700}
+      .heading {font-size:21px;font-weight:700}
+      .label {font-size:18px;font-weight:600;text-anchor:middle}
+      .small {font-size:16px;text-anchor:middle}
+      .note {font-size:17px;fill:#4b6172}
+      .box {fill:white;stroke:#a1b4c4;stroke-width:1.5;rx:10}
+      .infra {fill:#e8f3ff;stroke:#6a9bc4;stroke-width:1.5;rx:10}
+      .source {fill:#edf6ef;stroke:#86ad92;stroke-width:1.5;rx:10}
+      .line {fill:none;stroke:#216a95;stroke-width:2.5;marker-end:url(#blue)}
+      .control {fill:none;stroke:#a95816;stroke-width:2.5;marker-end:url(#orange)}
+    </style>
+  </defs>
+  <rect width="1200" height="1240" rx="16" fill="#f5f8fc"/>
+  <text x="32" y="45" class="title">KIẾN TRÚC HỆ THỐNG IIoT</text>
+  <text x="32" y="77" class="note">Đọc từng cột từ trên xuống · Các đường nối được tách theo luồng nghiệp vụ</text>
+  <rect x="24" y="102" width="748" height="1028" rx="14" fill="#fff" stroke="#cedbe6"/>
+  <rect x="792" y="102" width="384" height="1028" rx="14" fill="#fffaf5" stroke="#e6cfb7"/>
+  <text x="48" y="140" class="heading">01 · THU THẬP VÀ GIÁM SÁT</text>
+  <text x="816" y="140" class="heading">02 · ĐIỀU KHIỂN C</text>
+
+  <!-- Sources and their gateways: three straight, independent lanes. -->
+  <rect x="48" y="172" width="210" height="76" class="source"/>
+  <rect x="288" y="172" width="210" height="76" class="source"/>
+  <rect x="528" y="172" width="220" height="76" class="source"/>
+  <text x="153" y="202" class="label">Motor A</text><text x="153" y="228" class="small">Modbus TCP</text>
+  <text x="393" y="202" class="label">Motor B</text><text x="393" y="228" class="small">OPC UA</text>
+  <text x="638" y="202" class="label">Nguồn C</text><text x="638" y="228" class="small">Mô phỏng / ESP32 Serial</text>
+  <path d="M153 248V292" class="line"/><path d="M393 248V292" class="line"/><path d="M638 248V292" class="line"/>
+  <rect x="48" y="294" width="450" height="72" class="box"/>
+  <text x="273" y="325" class="label">Gateway A/B</text><text x="273" y="350" class="small">Đọc và chuẩn hóa dữ liệu</text>
+  <rect x="528" y="294" width="220" height="72" class="box"/>
+  <text x="638" y="325" class="label">Gateway C</text><text x="638" y="350" class="small">Nguồn + mô hình dự kiến</text>
+  <path d="M273 366V430" class="line"/><path d="M638 366V430" class="line"/>
+  <text x="330" y="403" class="small">telemetry</text><text x="690" y="403" class="small">telemetry</text>
+  <rect x="48" y="432" width="700" height="72" class="infra"/>
+  <text x="398" y="462" class="label">Mosquitto · MQTT broker · 1885</text>
+  <text x="398" y="488" class="small">Phân phối telemetry tới adapter</text>
+  <path d="M235 504V560" class="line"/>
+  <text x="316" y="538" class="small">subscribe</text>
+  <rect x="48" y="562" width="374" height="88" class="box"/>
+  <text x="235" y="598" class="label">AAS adapter</text><text x="235" y="626" class="small">Kiểm tra · ghi · đọc lại đối soát</text>
+  <rect x="560" y="562" width="188" height="88" class="infra"/>
+  <text x="654" y="598" class="label">BaSyx</text><text x="654" y="626" class="small">HTTP · 8082</text>
+  <path d="M426 606H556" class="line" marker-start="url(#blue)"/>
+  <text x="491" y="566" class="small">HTTP</text><text x="491" y="588" class="small">PATCH / GET</text>
+  <path d="M654 650V700" class="line"/>
+  <rect x="560" y="702" width="188" height="58" class="infra"/>
+  <text x="654" y="738" class="label">PostgreSQL</text>
+  <path d="M235 650V780" class="line"/>
+  <text x="361" y="699" class="small">Snapshot sau đối soát</text>
+  <text x="361" y="725" class="small">hoặc trạng thái lỗi</text>
+  <rect x="48" y="782" width="374" height="72" class="infra"/>
+  <text x="235" y="812" class="label">Cùng MQTT broker · 1885</text>
+  <text x="235" y="838" class="small">Nhóm topic snapshot</text>
+  <path d="M235 854V914" class="line"/>
+  <text x="319" y="890" class="small">subscribe</text>
+  <rect x="48" y="916" width="374" height="70" class="box"/>
+  <text x="235" y="945" class="label">Dashboard server</text><text x="235" y="971" class="small">Giám sát · lưu lịch sử</text>
+  <path d="M422 951H556" class="line"/>
+  <text x="489" y="934" class="small">lưu</text>
+  <rect x="560" y="916" width="188" height="70" class="box"/>
+  <text x="654" y="945" class="label">SQLite</text><text x="654" y="971" class="small">Lịch sử dashboard</text>
+  <path d="M235 990V1044" class="line" marker-start="url(#blue)"/>
+  <text x="326" y="1024" class="small">HTTP · 8090</text>
+  <rect x="48" y="1048" width="374" height="56" class="box"/>
+  <text x="235" y="1083" class="label">Trình duyệt</text>
+
+  <!-- Control column: paired arrows have separate, explicitly labelled lanes. -->
+  <rect x="824" y="172" width="320" height="76" class="box"/>
+  <text x="984" y="202" class="label">Trình duyệt</text><text x="984" y="228" class="small">Operator đã đăng nhập</text>
+  <path d="M984 248V324" class="control"/>
+  <text x="1050" y="292" class="small">F / R / S</text>
+  <rect x="824" y="328" width="320" height="76" class="box"/>
+  <text x="984" y="358" class="label">Dashboard server</text><text x="984" y="384" class="small">Quyền · ID lệnh · phiên · hạn dùng</text>
+  <path d="M906 404V504" class="control"/>
+  <path d="M1062 504V404" class="line"/>
+  <text x="862" y="462" class="small">lệnh</text><text x="1101" y="462" class="small">kết quả</text>
+  <rect x="824" y="508" width="320" height="76" class="infra"/>
+  <text x="984" y="538" class="label">Cùng MQTT broker · 1885</text><text x="984" y="564" class="small">command / command-result</text>
+  <path d="M906 584V684" class="control"/>
+  <path d="M1062 684V584" class="line"/>
+  <text x="862" y="642" class="small">lệnh</text><text x="1101" y="642" class="small">kết quả</text>
+  <rect x="824" y="688" width="320" height="76" class="box"/>
+  <text x="984" y="718" class="label">Gateway C</text><text x="984" y="744" class="small">Kiểm tra và chuyển lệnh tới nguồn</text>
+  <path d="M846 764V864" class="control"/>
+  <text x="1004" y="802" class="small">Mô phỏng: áp dụng trực tiếp</text>
+  <text x="1004" y="830" class="small">Phần cứng: ghi USB Serial</text>
+  <rect x="824" y="868" width="320" height="76" class="source"/>
+  <text x="984" y="898" class="label">Nguồn C được chọn</text><text x="984" y="924" class="small">C mô phỏng hoặc ESP32</text>
+  <text x="824" y="991" class="note">Telemetry phản hồi đi theo cột 01.</text>
+  <text x="824" y="1021" class="note">“sent” xác nhận đã chuyển lệnh;</text>
+  <text x="824" y="1048" class="note">chưa xác nhận chuyển động trục.</text>
+  <text x="32" y="1166" class="note">Các khối lặp lại là cùng thành phần, được vẽ ở từng bước để tránh đường nối giao cắt.</text>
+  <rect x="32" y="1190" width="20" height="20" class="infra"/><text x="63" y="1206" class="note">Docker</text>
+  <rect x="177" y="1190" width="20" height="20" class="box"/><text x="208" y="1206" class="note">Ứng dụng / dữ liệu trên máy tính</text>
+  <rect x="524" y="1190" width="20" height="20" class="source"/><text x="555" y="1206" class="note">Nguồn</text>
+  <path d="M680 1200H720" class="line"/><text x="735" y="1206" class="note">Dữ liệu / phản hồi</text>
+  <path d="M944 1200H984" class="control"/><text x="999" y="1206" class="note">Lệnh điều khiển</text>
+</svg>

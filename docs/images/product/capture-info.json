@@ -1,0 +1,44 @@
+{
+  "captured_at": "2026-12-07T18:22:45.584Z",
+  "url": "http://127.0.0.1:8090",
+  "source": "live dashboard; C simulation",
+  "items": {
+    "A": {
+      "ok": true,
+      "aas_verified": true,
+      "source_key": "A",
+      "quality": {
+        "state": "fresh",
+        "age_seconds": 1.508
+      }
+    },
+    "B": {
+      "ok": true,
+      "aas_verified": true,
+      "source_key": "B",
+      "quality": {
+        "state": "fresh",
+        "age_seconds": 1.503
+      }
+    },
+    "C": {
+      "ok": true,
+      "aas_verified": true,
+      "source_key": "C_SIM",
+      "quality": {
+        "state": "fresh",
+        "age_seconds": 1.056
+      },
+      "source_kind": "simulator"
+    },
+    "DHT": {
+      "ok": true,
+      "aas_verified": true,
+      "source_key": "DHT_SIM",
+      "quality": {
+        "state": "fresh",
+        "age_seconds": 2.084
+      }
+    }
+  }
+}

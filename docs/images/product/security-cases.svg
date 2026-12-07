@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="1000" viewBox="0 0 1160 1000" role="img" aria-labelledby="title desc">
+<title id="title">Năm tình huống bảo mật: mô hình lab và code project</title>
+<desc id="desc">Tổng hợp kết quả demo offline đã chạy. HMAC và giới hạn yêu cầu tổng chỉ có trong mô hình lab; chưa triển khai trong pipeline vận hành.</desc>
+<rect width="1160" height="1000" rx="16" fill="#f3f7fb"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#17394a">
+<text x="32" y="48" font-size="27" font-weight="700">BẢO MẬT IoT · KẾT QUẢ 5 TÌNH HUỐNG GIẢ LẬP</text>
+<text x="32" y="81" font-size="18">Minh họa từ báo cáo JSON đã chạy · Kiểm thử offline, không phải thử tấn công hệ thống live</text>
+<rect x="30" y="106" width="1100" height="62" rx="10" fill="#173e50"/>
+<g fill="white" font-size="20" font-weight="600"><text x="50" y="145">Tình huống</text><text x="300" y="145">Mô hình lab: trước → sau bảo vệ</text><text x="750" y="145">Code project hiện tại</text></g>
+<g fill="white" stroke="#d2dee8"><rect x="30" y="180" width="1100" height="126" rx="10"/><rect x="30" y="318" width="1100" height="126" rx="10"/><rect x="30" y="456" width="1100" height="126" rx="10" fill="#fff3e1"/><rect x="30" y="594" width="1100" height="126" rx="10"/><rect x="30" y="732" width="1100" height="126" rx="10"/></g>
+<g font-size="20" font-weight="700"><text x="50" y="220">01 · Không xác thực</text><text x="50" y="358">02 · Vượt quyền</text><text x="50" y="496">03 · Sửa bản tin</text><text x="50" y="634">04 · Phát lại</text><text x="50" y="772">05 · Quá giới hạn</text></g>
+<g font-size="18">
+<text x="300" y="216">Ghi 25°C: chấp nhận → từ chối 401</text><text x="300" y="249">Có bảo vệ: giữ nguyên 69,5°C</text><text x="750" y="216">Sai mật khẩu: 401</text><text x="750" y="249">Chưa đăng nhập điều khiển: 403</text><text x="750" y="282" fill="#216b54">Operator hợp lệ: 200 (MQTT giả)</text>
+<text x="300" y="354">Viewer ghi: chấp nhận → từ chối 403</text><text x="300" y="387">Có bảo vệ: giữ nguyên dữ liệu</text><text x="750" y="354">Viewer đọc: 200 · sửa ngưỡng: 403</text><text x="750" y="387">Operator sửa ngưỡng: 204</text><text x="750" y="420" fill="#216b54">Có kiểm tra quyền trong handler</text>
+<text x="300" y="492">Ký cho 95°C, sửa thành 25°C</text><text x="300" y="525">Không HMAC: nhận · có HMAC: 400</text><text x="750" y="492" fill="#9c4c13">CHƯA CÓ HMAC TELEMETRY</text><text x="750" y="525">Giá trị bị sửa 25°C vẫn được nhận</text><text x="750" y="558">Kết quả: LIMITATION_CONFIRMED</text>
+<text x="300" y="630">seq 1 = 25°C → seq 2 = 95°C</text><text x="300" y="663">Phát lại seq 1: nhận → từ chối 409</text><text x="750" y="630">Bộ nhận loại sequence cũ</text><text x="750" y="663">Giữ mẫu mới: 95°C</text><text x="750" y="696">Chưa gọi ghi AAS trong bài thử</text>
+<text x="300" y="768">12 yêu cầu / 10 giây</text><text x="300" y="801">Nhận 12 → nhận 5, chặn 7 (429)</text><text x="750" y="768">5 lần đăng nhập sai: 401</text><text x="750" y="801">Lần thứ 6: 400 · hồi phục sau 60 s</text><text x="750" y="834">Chỉ giới hạn lỗi đăng nhập</text>
+</g>
+<text x="32" y="902" font-size="19" font-weight="600">Đối chứng hợp lệ trong lab: ghi 72°C → 204; đọc lại 72°C → 200.</text>
+<text x="32" y="940" font-size="18">PASS = đúng kết quả mong đợi trong phạm vi bài thử; không phải chứng nhận an toàn toàn hệ thống.</text>
+<text x="32" y="972" font-size="17">Các mã lab không phải phản hồi đo từ BaSyx. Chưa kiểm chứng TLS, DDoS hay chuyển động phần cứng.</text>
+</g></svg>
