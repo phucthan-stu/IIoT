@@ -1,0 +1,75 @@
+# Local A/B simulation backend, adapted from the official BaSyx Go setup:
+# https://wiki.basyx.org/en/latest/content/user_documentation/basyx_components/go/aas_environment/setup.html
+# New isolated database; does not use the historical project's containers.
+name: iiot-simulation
+services:
+  mqtt_init:
+    image: eclipse-mosquitto:2.0.22
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - "cp /bootstrap/users /auth/passwords; mosquitto_passwd -U /auth/passwords; chown 1883:1883 /auth/passwords; chmod 600 /auth/passwords"
+    volumes:
+      - ./.mqtt:/bootstrap:ro
+      - simulation_mqtt_auth:/auth
+
+  mqtt:
+    image: eclipse-mosquitto:2.0.22
+    ports:
+      - "127.0.0.1:1885:1883"
+    volumes:
+      - ./mqtt/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mqtt/acl:/mosquitto/config/acl:ro
+      - simulation_mqtt_auth:/mosquitto/auth:ro
+    depends_on:
+      mqtt_init:
+        condition: service_completed_successfully
+
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: simulation
+      POSTGRES_PASSWORD: local-simulation-only
+      POSTGRES_DB: basyxSimulation
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U simulation -d basyxSimulation"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - simulation_postgres:/var/lib/postgresql
+
+  basyx_configuration:
+    image: eclipsebasyx/basyxconfigurationservice-go:latest
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: simulation
+      POSTGRES_PASSWORD: local-simulation-only
+      POSTGRES_DBNAME: basyxSimulation
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  aas_environment:
+    image: eclipsebasyx/aasenvironment-go:latest
+    environment:
+      SERVER_PORT: 5004
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: simulation
+      POSTGRES_PASSWORD: local-simulation-only
+      POSTGRES_DBNAME: basyxSimulation
+      GENERAL_AASREGISTRYINTEGRATION: "true"
+      GENERAL_SUBMODELREGISTRYINTEGRATION: "true"
+      GENERAL_EXTERNALURL: http://127.0.0.1:8082
+      ABAC_ENABLED: "false"
+    ports:
+      - "127.0.0.1:8082:5004"
+    depends_on:
+      basyx_configuration:
+        condition: service_completed_successfully
+
+volumes:
+  simulation_postgres:
+  simulation_mqtt_auth:

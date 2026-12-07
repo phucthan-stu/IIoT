@@ -4,6 +4,10 @@ Mã nguồn bàn giao để trao đổi với anh Dương: A/B mô phỏng, C m�
 
 ## Bắt đầu ở đâu?
 
+Workspace hiện hành: [AAS_Demo_Workspace](AAS_Demo_Workspace/README.md). Xem [lệnh chạy mô phỏng A/B mỗi lần mở máy](docs/HUONG_DAN_CHAY_MO_PHONG_AB.md). Thư mục `03` cũ đã được hợp nhất vào workspace này.
+
+Luồng hiện hành dùng MQTT chung: gateway A/B/C → broker 1885 → adapter → HTTP BaSyx; snapshot đã đối soát quay về dashboard qua MQTT. Lệnh C đi dashboard → MQTT → gateway → Serial. Xem [kiến trúc MQTT](AAS_Demo_Workspace/docs/MQTT_ARCHITECTURE.md). Dừng bản `aas_sync.py` và dashboard cũ trước khi chuyển.
+
 | Phần | Thư mục / hướng dẫn |
 |---|---|
 | A/B (mã nguồn Dương, giữ ghi chú nguồn gốc) | [Hướng dẫn A/B](01_ABC_2026-11-22/01_AB_Duong/01_Huong_dan_chay_lai.md) |
@@ -21,12 +25,12 @@ Snapshot lấy từ gói bàn giao ngày 25/11/2026. Giữ cấu trúc thư mụ
 - Bộ đếm bước phản ánh lệnh đã phát; không có encoder để xác nhận góc/tốc độ cơ khí.
 - DHT11 đọc khi motor nghỉ; khi motor chạy, telemetry có thể mang số đo gần nhất cùng thông tin thời điểm.
 - Fresh/stale diễn tả độ mới dữ liệu, không chứng minh thiết bị đang quay.
-- Cấu hình local chưa có xác thực/TLS end-to-end.
-- Dashboard/web chưa có trong snapshot này.
+- Bản cập nhật 06/12/2026 đã kiểm thử xác thực và ACL MQTT; chưa có TLS end-to-end.
+- Dashboard và các task hiện hành nằm trong `AAS_Demo_Workspace`.
 
 ## Chạy trên máy khác
 
-Cần Python và dependencies trong requirements.txt của từng phần, Arduino IDE/thư viện DHT phù hợp để nạp firmware, MQTT broker và BaSyx đang hoạt động. Repo chưa cung cấp bộ dựng hạ tầng tự động.
+Cần Python và dependencies trong requirements.txt của từng phần, Arduino IDE/thư viện DHT phù hợp để nạp firmware, MQTT broker và BaSyx đang hoạt động. Mô phỏng A/B dùng `simulation/compose.yaml`; C cần chuẩn bị hạ tầng riêng.
 
 Các tài liệu gốc có đường dẫn máy tác giả, COM3, port loopback và kiểm tra broker riêng. Phải chỉnh theo máy nhận; không chạy nguyên các đường dẫn tuyệt đối trong ví dụ. C mô phỏng dùng project.example.json, sao chép thành project.json rồi điền đường dẫn thật theo hướng dẫn.
 
@@ -53,5 +57,10 @@ Không đưa mật khẩu, token, môi trường Python hoặc cấu hình cá n
 
 ## Cập nhật 05/12/2026
 
-[Bản hiện hành: C liên tục, dashboard/CSV và khởi động VS Code](03_ABC_Workspace_2026-12-05/README.md).
+[Bản hiện hành: C liên tục, dashboard/CSV và khởi động VS Code](AAS_Demo_Workspace/README.md).
 Ngưỡng hiện hành: motor 3 giây, DHT 6 giây. Xem giới hạn và hướng dẫn chuyển máy trong README bản cập nhật.
+
+
+## Bảo mật MQTT — cập nhật 06/12/2026
+
+Đã kiểm thử tài khoản và quyền đọc/ghi topic trên broker thật. Xem [hướng dẫn và kết quả](AAS_Demo_Workspace/docs/MQTT_SECURITY_2026-12-06.md). Hai JSON bằng chứng được lưu trong `AAS_Demo_Workspace/evidence/mqtt-security/`. Tài khoản kiểm thử đã được thu hồi theo output thao tác của người dùng. Chưa triển khai TLS.

@@ -1,0 +1,17 @@
+user gateway_ab
+topic write iiot/v1/motor-a/telemetry
+topic write iiot/v1/motor-b/telemetry
+
+user gateway_c
+topic write iiot/v1/motor-c/telemetry
+topic read iiot/v1/motor-c/command
+topic write iiot/v1/motor-c/command-result
+
+user aas_adapter
+topic read iiot/v1/+/telemetry
+topic write iiot/v1/twin/+
+
+user dashboard
+topic read iiot/v1/twin/+
+topic write iiot/v1/motor-c/command
+topic read iiot/v1/motor-c/command-result

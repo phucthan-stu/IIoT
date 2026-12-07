@@ -1,0 +1,5 @@
+{
+  "python": "../.venv/Scripts/python.exe",
+  "source": "../01_ABC_2026-11-22/01_AB_Duong/04_Ma_nguon_Duong",
+  "compose": "../simulation/compose.yaml"
+}

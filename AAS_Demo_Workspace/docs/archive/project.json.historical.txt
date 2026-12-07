@@ -1,0 +1,8 @@
+{
+  "python": "C:/Users/Admin/IIoT_AAS_Demo/.venv312/Scripts/python.exe",
+  "source": "C:/Users/Admin/Documents/IoT/AAS_Digital_Twin_Windows_Bao_mat_Hoan_chinh/AAS_Windows_Bao_mat_2026/demo",
+  "borrow": "C:/Users/Admin/Documents/IoT/cuoi_ky_1/cuoi_ky_1/.review_build/testenv/Lib/site-packages",
+  "basyx": "E:/IIoT_AAS_Demo/BaSyx",
+  "evidence": "C:/Users/Admin/Documents/ChatGPT/IoT/evidence",
+  "runtime": "C:/Users/Admin/Documents/ChatGPT/IoT/basyx-runtime-2026-11-17.json"
+}

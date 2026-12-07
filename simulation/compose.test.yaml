@@ -1,0 +1,10 @@
+# Isolated validation stack: no production ports or volumes are reused.
+services:
+  mqtt:
+    ports: !override
+      - "127.0.0.1:1886:1883"
+  aas_environment:
+    environment:
+      GENERAL_EXTERNALURL: http://127.0.0.1:18082
+    ports: !override
+      - "127.0.0.1:18082:5004"

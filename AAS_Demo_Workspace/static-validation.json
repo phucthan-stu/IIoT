@@ -1,0 +1,8 @@
+{
+  "workspace_tasks": 19,
+  "python_files_parsed": 48,
+  "paths": "PASS",
+  "default_task": "A/B simulation via MQTT, AAS adapter and dashboard",
+  "hardware_started": false,
+  "docker_or_api_accessed": false
+}
