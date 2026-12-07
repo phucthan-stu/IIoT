@@ -34,6 +34,12 @@ A/B có freshness nguồn trong snapshot MQTT; AAS A/B vẫn giữ 4 thuộc tí
 
 ## Kiểm tra
 
+Demo 5 tình huống bảo mật theo mục 7 của báo cáo Word: xem [kịch bản và giới hạn kiểm chứng](../docs/DEMO_BAO_MAT_5_TINH_HUONG.md). Chạy offline bằng task **22 - Demo bao mat - 5 tinh huong** hoặc lệnh từ gốc repo:
+
+```bash
+./.venv/Scripts/python.exe -B AAS_Demo_Workspace/security_demo.py
+```
+
 Chạy từ gốc repo:
 
 ```bash

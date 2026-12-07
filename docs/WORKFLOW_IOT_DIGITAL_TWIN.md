@@ -117,6 +117,8 @@ Phạm vi hiện tại là **nguyên mẫu hồ sơ số, điều khiển hai ch
 
 ## 8. Kịch bản thuyết trình ngắn
 
+Phần bảo mật có [5 tình huống demo riêng](DEMO_BAO_MAT_5_TINH_HUONG.md), phân biệt mô hình theo báo cáo với cơ chế hiện có trong code.
+
 1. **Giới thiệu:** ba nguồn khác giao thức được đưa về hồ sơ AAS chung.
 2. **Giám sát:** chỉ ra luồng gateway → MQTT → adapter → BaSyx → snapshot dashboard.
 3. **Demo C mô phỏng:** đăng nhập, gửi F/R/S, quan sát bảng dự kiến/phản hồi.

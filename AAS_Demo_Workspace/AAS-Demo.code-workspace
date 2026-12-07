@@ -397,6 +397,32 @@
         "problemMatcher": []
       },
       {
+        "label": "22 - Demo bao mat - 5 tinh huong",
+        "type": "process",
+        "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",
+        "args": [
+          "-B",
+          "${workspaceFolder:Dieu khien demo}/security_demo.py"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:Dieu khien demo}",
+          "env": {
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONUNBUFFERED": "1",
+            "PYTHONPATH": ""
+          }
+        },
+        "presentation": {
+          "reveal": "always",
+          "panel": "dedicated",
+          "clear": false
+        },
+        "runOptions": {
+          "instanceLimit": 1
+        },
+        "problemMatcher": []
+      },
+      {
         "label": "09 - Motor C - Kiem tra MQTT local",
         "type": "process",
         "command": "${workspaceFolder:Dieu khien demo}/../.venv/Scripts/python.exe",

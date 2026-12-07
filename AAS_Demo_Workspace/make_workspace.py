@@ -38,6 +38,7 @@ def build_workspace():
     ]:
         tasks.append(task(label,['-B',FOLDER+'/demo.py',action],infra))
     tasks.append(task(INFRA,['-NoProfile','-ExecutionPolicy','Bypass','-File',FOLDER+'/start_infra.ps1'],command='powershell.exe'))
+    tasks.append(task('22 - Demo bao mat - 5 tinh huong',['-B',FOLDER+'/security_demo.py']))
     # Optional C tasks require separately prepared MQTT/models/hardware.
     for label, args in [
         ('09 - Motor C - Kiem tra MQTT local',['mqtt_local_check.py']),

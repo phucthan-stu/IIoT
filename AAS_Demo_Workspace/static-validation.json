@@ -1,6 +1,6 @@
 {
-  "workspace_tasks": 22,
-  "python_files_parsed": 53,
+  "workspace_tasks": 23,
+  "python_files_parsed": 57,
   "paths": "PASS",
   "default_task": "A/B/C software simulation via MQTT, isolated C AAS and dashboard",
   "hardware_started": false,
