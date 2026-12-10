@@ -1,6 +1,6 @@
 # HỆ THỐNG IIoT VÀ DIGITAL TWIN DỰA TRÊN AAS
 
-**Tài liệu học chung và tập thuyết trình cho toàn nhóm**
+**Tài liệu kỹ thuật hệ thống**
 
 **Thuật ngữ chính:** Internet vạn vật công nghiệp (Industrial Internet of Things — IIoT); hồ sơ quản trị tài sản (Asset Administration Shell — AAS); bản sao số (Digital Twin).
 
@@ -8,7 +8,7 @@
 
 **Phạm vi:** tích hợp đa giao thức, giám sát, điều khiển C hai chiều, mô hình tham chiếu và trình diễn bảo mật.
 
-> Thông điệp chính: Hệ thống đưa các nguồn khác giao thức về một cấu trúc dữ liệu chung, cập nhật hồ sơ AAS và kết nối giám sát–điều khiển với mô hình bộ điều khiển C.
+Hệ thống chuẩn hóa dữ liệu từ các nguồn khác giao thức, cập nhật hồ sơ AAS và kết nối chức năng giám sát, điều khiển với mô hình tham chiếu bộ điều khiển C.
 
 ## Mục lục
 
@@ -27,9 +27,9 @@
 12. Bảo mật và năm tình huống trình diễn
 13. Tổ chức mã nguồn
 14. Kiểm chứng và giới hạn
-15. Kịch bản thuyết trình
-16. Câu hỏi phản biện và hướng phát triển
-17. Phân công, tập dượt và tự kiểm tra kiến thức
+15. Vận hành và kiểm tra chức năng
+16. Các vấn đề kỹ thuật và hướng phát triển
+17. Danh sách kiểm tra vận hành
 
 ## 0. Hướng dẫn sử dụng và thuật ngữ
 
@@ -78,47 +78,65 @@
 
 Tên linh kiện ESP32-C3, ULN2003, 28BYJ-48 và DHT11 được giữ theo mã sản phẩm. Thuật ngữ tiếng Anh được giữ khi cần đối chiếu với giao diện hoặc mã nguồn; phần diễn giải sử dụng tiếng Việt.
 
-### 0.2. Mục đích và cách sử dụng
+### 0.2. Mục đích và đối tượng sử dụng
 
-Tài liệu cung cấp kiến thức chung, nội dung kỹ thuật và kịch bản trình bày cho các thành viên. Mỗi trang chiếu trình bày một thông điệp chính, kèm sơ đồ hoặc các ý cần thiết. Phần diễn giải và lời trình bày gợi ý được sử dụng làm ghi chú cho người thuyết trình.
+Tài liệu mô tả bài toán, kiến trúc, luồng dữ liệu, cơ chế điều khiển, mô hình tham chiếu và giới hạn của hệ thống. Tài liệu phục vụ các thành viên nghiên cứu, vận hành và kiểm tra dự án.
 
-- **Tất cả thành viên:** đọc mục 0–9, 11, 14 và 16 để giải thích được luồng dữ liệu và luồng điều khiển.
-- **Người biên soạn trang chiếu:** sử dụng trình tự 10 trang chiếu ở mục 15 cùng hình và chú thích trong các mục tương ứng.
-- **Người vận hành trình diễn:** thực hành theo mục 15.2–15.4; kiểm tra đăng nhập và nhãn nguồn trước buổi báo cáo.
-- **Toàn nhóm:** sử dụng mục 17 để đánh giá kiến thức ở cả phần phụ trách và phần liên quan.
-
-**Năm nội dung cốt lõi:**
-
-- A/B là nguồn mô phỏng khác giao thức; C có thể là mô phỏng hoặc ESP32 qua Serial.
-- Gateway thu thập và chuẩn hóa; MQTT chuyển bản tin; adapter ghi và đối soát AAS trên BaSyx.
-- Dashboard hiện hành nhận snapshot qua MQTT sau bước đối soát và cho phép operator gửi lệnh C.
-- Digital Twin C sử dụng mô hình bộ điều khiển lý tưởng; bộ đếm bước chưa xác nhận chuyển động trục.
-- `fresh`, `aas_verified` và `sent` lần lượt biểu thị độ mới của dữ liệu, kết quả đối soát AAS và trạng thái chuyển lệnh tới nguồn.
+- Mục 1–9 giải thích bài toán, thành phần hệ thống và cơ chế xử lý.
+- Mục 10–12 mô tả giao diện, chất lượng dữ liệu và bảo mật.
+- Mục 13–14 cung cấp tham chiếu mã nguồn, kết quả kiểm thử và giới hạn.
+- Mục 15 hướng dẫn kiểm tra chức năng và xử lý sự cố.
+- Mục 16–17 tổng hợp các vấn đề kỹ thuật và danh sách kiểm tra vận hành.
 
 ### 0.3. Phạm vi trách nhiệm và tài liệu tham chiếu
 
 Giao thức quy định cách trao đổi dữ liệu; schema quy định cấu trúc bản tin; AAS tổ chức hồ sơ; mô hình tham chiếu tính trạng thái dự kiến; dashboard hiển thị kết quả và tiếp nhận thao tác vận hành.
 
-Tài liệu mô tả luồng MQTT hiện hành. Một số tài liệu lịch sử, gồm `GIT_HANDOFF_PENDING.md`, `NOI_DUNG_TRIEN_KHAI_CHO_PPT.md` và phần nội dung cũ trong README dashboard, mô tả kiến trúc điều khiển trước khi chuyển sang MQTT, A/B chưa có đánh giá độ mới hoặc lịch sử chỉ lưu trong RAM. Khi biên soạn trang chiếu, sử dụng tài liệu này cùng [luồng xử lý hiện hành](WORKFLOW_IOT_DIGITAL_TWIN.md) và [README workspace](../AAS_Demo_Workspace/README.md).
+Tài liệu mô tả luồng MQTT hiện hành. Một số tài liệu lịch sử, gồm `GIT_HANDOFF_PENDING.md`, `NOI_DUNG_TRIEN_KHAI_CHO_PPT.md` và phần nội dung cũ trong README dashboard, mô tả kiến trúc điều khiển trước khi chuyển sang MQTT, A/B chưa có đánh giá độ mới hoặc lịch sử chỉ lưu trong RAM. Đối với luồng hiện hành, tham chiếu tài liệu này cùng [luồng xử lý hiện hành](WORKFLOW_IOT_DIGITAL_TWIN.md) và [README workspace](../AAS_Demo_Workspace/README.md).
 
 ## 1. Bài toán và mục tiêu
 
-Trong hệ thống công nghiệp, mỗi thiết bị có thể sử dụng giao thức và cách biểu diễn dữ liệu khác nhau. Phần mềm giám sát phải hiểu các nguồn này, chuẩn hóa đơn vị, nhận biết dữ liệu còn mới và liên kết dữ liệu với đúng thiết bị.
+### 1.1. Bối cảnh và nhu cầu vận hành
 
-Dự án tổ chức hệ thống thành ba nhóm chức năng: thu thập và chuẩn hóa tại gateway; ánh xạ và cập nhật hồ sơ AAS tại adapter/BaSyx; giám sát và tương tác tại dashboard. MQTT kết nối các tiến trình; BaSyx cung cấp API lưu và truy cập hồ sơ AAS.
+Xét tình huống giả định: một nhà máy cần màn hình giám sát chung cho nhiều thiết bị. Người vận hành cần xác định thiết bị nào đang hoạt động, các thông số vận hành và thời điểm cập nhật gần nhất. Tuy nhiên, các thiết bị có thể sử dụng giao thức, cấu trúc dữ liệu và đơn vị khác nhau.
+
+Trong dự án, A và B là nguồn mô phỏng trao đổi dữ liệu qua Modbus TCP và OPC UA. C có chế độ mô phỏng hoặc phần cứng ESP32 qua USB Serial. Tình huống nhà máy dùng để giải thích nhu cầu vận hành; dự án hiện triển khai trên máy cục bộ, chưa phải hệ thống đã triển khai tại nhà máy.
+
+### 1.2. Bốn yêu cầu cần giải quyết
+
+**Thu thập đúng giao thức.** Với A, gateway đọc các thanh ghi Modbus TCP. Với B, gateway đọc các node OPC UA. Với C phần cứng, gateway nhận telemetry JSON qua USB Serial. Mỗi nguồn cần cơ chế đọc phù hợp trước khi dữ liệu được đưa vào luồng MQTT chung.
+
+**Chuẩn hóa cách biểu diễn.** Giả sử A và B cùng có nhiệt độ 35°C. Hai nguồn có thể cung cấp các giá trị sau:
+
+| Nguồn | Giá trị nguồn | Phép chuyển đổi trong dự án | Giá trị hiển thị |
+| --- | --- | --- | --- |
+| A — Modbus TCP | Thanh ghi nhiệt độ `350` | `350 / 10` | 35°C |
+| B — OPC UA | Nhiệt độ `308,15 K` | `308,15 − 273,15` | 35°C |
+
+Các con số trong bảng là ví dụ tính toán, không phải số đo của một phiên trình diễn. Hàm `normalize()` trong `01_ABC_2026-11-22/01_AB_Duong/04_Ma_nguon_Duong/aas_sync.py` thực hiện các phép chuyển đổi này. Sau chuẩn hóa, hai nguồn cùng sử dụng thuộc tính `MotorTemperature` với đơn vị °C.
+
+**Phân biệt dữ liệu hiện tại và dữ liệu cũ.** Giả sử A gửi mẫu 35°C lúc 10:00:00 rồi ngừng gửi dữ liệu. Đến 10:00:10, AAS vẫn có thể lưu giá trị 35°C, nhưng giá trị này chỉ phản ánh lần nhận cuối. Hệ thống đánh dấu dữ liệu A là `stale` khi tuổi mẫu đạt ngưỡng 3 giây mà chưa có mẫu mới. Việc đọc được giá trị trong AAS chưa đủ xác nhận nguồn còn cập nhật; trạng thái `stale` cũng chưa xác nhận motor đã dừng.
+
+**Gắn dữ liệu với đúng thiết bị.** Nếu nhận được 35°C và 80°C mà thiếu định danh nguồn, người vận hành không biết giá trị nào thuộc A hoặc B. Hệ thống sử dụng topic và định danh nguồn để kiểm tra, sau đó cập nhật đúng hồ sơ AAS. Với C, nhiệt độ DHT11 thuộc nhóm dữ liệu môi trường, không được diễn giải thành nhiệt độ cuộn dây motor.
+
+### 1.3. Mục tiêu và cách tiếp cận của dự án
+
+Dự án tổ chức hệ thống thành ba nhóm chức năng: gateway thu thập và chuẩn hóa dữ liệu; AAS adapter cập nhật và đối soát hồ sơ trên BaSyx; dashboard hiển thị dữ liệu và tiếp nhận thao tác vận hành. MQTT chuyển bản tin giữa các tiến trình. Các phần sau trình bày chi tiết kiến trúc và luồng xử lý.
 
 | Mục tiêu | Cách hiện thực trong dự án |
 | --- | --- |
-| Tích hợp đa giao thức | Nhận Modbus TCP, OPC UA và USB Serial |
-| Thống nhất dữ liệu | Gateway chuẩn hóa tên, đơn vị; adapter ánh xạ sang AAS |
-| Giám sát có kiểm chứng | Ghi BaSyx, đọc lại đối soát rồi gửi snapshot |
-| Tương tác hai chiều | Operator gửi F/R/S và quan sát phản hồi C |
+| Tích hợp đa giao thức | Đọc A qua Modbus TCP, B qua OPC UA và C phần cứng qua USB Serial |
+| Thống nhất dữ liệu và định danh | Gateway chuẩn hóa tên, đơn vị; adapter ánh xạ vào đúng hồ sơ AAS |
+| Giám sát có đối soát và đánh giá độ mới | Ghi BaSyx, đọc lại đối soát; snapshot cung cấp thông tin để dashboard đánh giá độ mới |
+| Tương tác hai chiều | Người vận hành đăng nhập với quyền operator để gửi F/R/S và quan sát phản hồi C |
 | Minh họa Digital Twin | So sánh mô hình bộ điều khiển lý tưởng với telemetry C |
-| Trình bày bảo mật | Xác thực, phân quyền, chống lặp và năm tình huống kiểm tra |
+| Kiểm tra cơ chế bảo mật | Xác thực, phân quyền, chống lặp và năm tình huống kiểm tra |
 
 **Kết quả hướng tới:** một nguyên mẫu IIoT có thể trình diễn bằng phần mềm, sau đó chuyển nguồn C sang phần cứng với cùng giao diện vận hành.
 
-**Lời trình bày gợi ý:** “Nếu mỗi thiết bị dùng một giao thức và đơn vị khác nhau, ứng dụng phải xử lý nhiều kiểu dữ liệu. Nhóm xây dựng gateway để thu thập và chuẩn hóa, dùng AAS để tổ chức hồ sơ, rồi cung cấp một dashboard chung. Phần C bổ sung điều khiển và mô hình trạng thái dự kiến.”
+### 1.4. Phạm vi AAS và mô hình tham chiếu
+
+AAS tổ chức hồ sơ số; AAS adapter thực hiện ánh xạ và cập nhật; mô hình tham chiếu C tính trạng thái dự kiến. Ba thành phần có trách nhiệm riêng và cùng tham gia hệ thống. Phạm vi hiện tại chưa có encoder để xác nhận chuyển động trục và chưa có mô hình dự báo hỏng hóc.
 
 ## 2. Đối tượng và phần cứng
 
@@ -139,9 +157,9 @@ flowchart LR
 
 *Hình 1. Máy tính trao đổi với ESP32 qua USB Serial; DHT11 đo không khí. Đây là hình minh họa chức năng, không phải sơ đồ đấu chân.*
 
-![Hình phần cứng dạng SVG để sử dụng trên trang chiếu](images/mo_hinh_phan_cung.svg)
+![Sơ đồ phần cứng dạng SVG](images/mo_hinh_phan_cung.svg)
 
-**A/B** minh họa khả năng tích hợp thiết bị công nghiệp khác giao thức. **C** là đối tượng trọng tâm để trình bày vòng điều khiển hai chiều và đối chiếu Digital Twin. ESP32 hiện không kết nối MQTT trực tiếp; gateway trên máy tính thực hiện phần này.
+**A/B** minh họa khả năng tích hợp nguồn dữ liệu khác giao thức. **C** là đối tượng thực hiện điều khiển hai chiều và đối chiếu mô hình tham chiếu trong nguyên mẫu Digital Twin. ESP32 hiện không kết nối MQTT trực tiếp; gateway trên máy tính thực hiện phần này.
 
 | Phần cứng C | Nhiệm vụ cần giải thích |
 | --- | --- |
@@ -184,10 +202,6 @@ flowchart TB
 | AAS adapter | Kiểm tra dữ liệu, cập nhật BaSyx, đối soát và gửi snapshot |
 | BaSyx/PostgreSQL | Lưu và cung cấp hồ sơ AAS |
 | Dashboard/SQLite | Hiển thị, điều khiển, ghi lịch sử, nhật ký và xuất CSV |
-
-**Trình tự giải thích sơ đồ:** bắt đầu ở A/B/C bên nguồn, theo mũi tên tới gateway, broker, adapter và BaSyx; sau đó chỉ snapshot quay về dashboard. Cuối cùng mới theo chiều lệnh từ dashboard về C. Hai chiều dùng chung broker nhưng khác topic.
-
-**Lời trình bày gợi ý:** “Gateway làm việc với giao thức thiết bị. Adapter làm việc với mô hình AAS. Broker nối các chương trình qua bản tin. Dashboard nhận kết quả đã đối soát để người vận hành theo dõi và tương tác.”
 
 ## 4. Vai trò các giao thức
 
@@ -240,8 +254,6 @@ Gateway đổi nhiệt độ B từ kelvin sang °C trước khi đưa vào lu�
 
 **Ví dụ cấu trúc để giải thích:** shell Motor A định danh đối tượng; submodel Operational nhóm dữ liệu vận hành; property `MotorTemperature` chứa nhiệt độ đã chuẩn hóa. AAS giúp ứng dụng đọc một cấu trúc hồ sơ thống nhất sau khi gateway/adapter đã xử lý khác biệt nguồn.
 
-**Lời trình bày gợi ý:** “MQTT giúp dữ liệu đến nơi nhận. AAS giúp phần mềm biết dữ liệu đó thuộc thiết bị nào và được tổ chức ra sao. BaSyx cung cấp API để lưu và truy cập hồ sơ ấy.”
-
 ## 6. Luồng giám sát
 
 ```mermaid
@@ -271,7 +283,7 @@ sequenceDiagram
 
 *Hình 4. Một vòng cập nhật dữ liệu. Bản tin đến broker chưa chứng minh AAS đã được cập nhật.*
 
-Điểm cần trình bày: dashboard nhận **snapshot sau bước đối soát**, giúp phân biệt “đã nhận dữ liệu nguồn” với “đã cập nhật hồ sơ số”. Đối soát xác nhận giá trị đọc lại, không thay thế kiểm chứng tính đúng đắn của cảm biến hoặc một giao dịch nguyên tử cho mọi thuộc tính.
+Dashboard nhận **snapshot sau bước đối soát**, giúp phân biệt “đã nhận dữ liệu nguồn” với “đã cập nhật hồ sơ số”. Đối soát xác nhận giá trị đọc lại, không thay thế kiểm chứng tính đúng đắn của cảm biến hoặc một giao dịch nguyên tử cho mọi thuộc tính.
 
 ### 6.1. Ví dụ: quá trình xử lý một mẫu nhiệt độ
 
@@ -285,8 +297,6 @@ Các con số dưới đây là **ví dụ tính toán**, không phải kết qu
 | Truyền | Gateway publish topic A | Gateway publish topic B |
 | Lưu hồ sơ | Adapter kiểm tra, PATCH submodel A rồi GET đối soát | Adapter thực hiện tương tự với B |
 | Hiển thị | Snapshot có kết quả đối soát và độ mới | Dashboard hiển thị B cùng đơn vị với A |
-
-**Lời trình bày gợi ý:** “Cùng 35°C nhưng nguồn A và B biểu diễn khác nhau. Gateway xử lý khác biệt đó. Adapter tiếp tục đưa dữ liệu vào đúng hồ sơ AAS và kiểm tra lại trước khi gửi snapshot lên dashboard.”
 
 ## 7. Luồng điều khiển C
 
@@ -325,7 +335,7 @@ Trong firmware, biến `commandedSteps` ghi tổng số bước đã phát ở c
 
 ## 8. Digital Twin và mô hình tham chiếu
 
-Digital Twin trong phạm vi dự án được trình bày qua ba phần: **hồ sơ số**, **đồng bộ trạng thái** và **mô hình tham chiếu có tương tác hai chiều**. C là nguồn dùng để minh họa đầy đủ ba phần này.
+Digital Twin trong phạm vi dự án gồm ba phần: **hồ sơ số**, **đồng bộ trạng thái** và **mô hình tham chiếu có tương tác hai chiều**. C là nguồn tích hợp cả ba phần này.
 
 ```mermaid
 flowchart LR
@@ -350,8 +360,6 @@ Mô hình chỉ lấy telemetry đầu phiên làm trạng thái khởi tạo, s
 
 **Giới hạn kiểm chứng mô hình:** C mô phỏng và mô hình tham chiếu cùng sử dụng lớp `MotorModel`. Kết quả khớp trong chế độ mô phỏng xác nhận tính nhất quán của luồng xử lý trong phạm vi kiểm tra; kết quả này chưa xác thực độc lập mô hình với chuyển động cơ khí. Đánh giá độ chính xác vật lý cần phép đo độc lập và mô hình được hiệu chỉnh.
 
-**Lời trình bày gợi ý:** “Nhóm triển khai nguyên mẫu Digital Twin ở phạm vi bộ điều khiển C. Chúng em có hồ sơ số, cập nhật trạng thái, điều khiển hai chiều và mô hình dự kiến. Phản hồi phần cứng hiện là telemetry của ESP32; để xác nhận chuyển động trục cần bổ sung encoder.”
-
 ## 9. Ánh xạ giữa mô phỏng và phần cứng
 
 | Tiêu chí | C mô phỏng | C phần cứng |
@@ -374,7 +382,7 @@ Việc đổi nguồn giữ nguyên luồng xử lý tổng thể. Dashboard ch�
 
 *Hình 7. Ảnh chụp trực tiếp `http://127.0.0.1:8090`, ngày 08/12/2026 khoảng 01:22 giờ Việt Nam. Đây là phần mềm đang đang vận hành với nguồn A/B/C và môi trường **mô phỏng**, không phải số đo từ phần cứng.*
 
-**Các điểm có thể chỉ trực tiếp khi thuyết trình:**
+Các thông tin được ghi nhận trong ảnh:
 
 - Thanh kết nối báo **4/4 nguồn đã đối soát AAS**; các thẻ hiển thị nhãn `fresh`.
 - A/B có nhiệt độ, tốc độ, dòng điện và trạng thái từ hai nguồn khác giao thức.
@@ -399,7 +407,7 @@ Việc đổi nguồn giữ nguyên luồng xử lý tổng thể. Dashboard ch�
 
 ### 10.4. Tổng hợp chức năng
 
-| Chức năng | Nội dung dùng khi thuyết trình |
+| Chức năng | Nội dung |
 | --- | --- |
 | Tổng quan | Dữ liệu A/B/C, môi trường và nhãn chất lượng |
 | Thiết bị và báo cáo | Thông tin nguồn và dữ liệu phục vụ xem báo cáo |
@@ -464,7 +472,7 @@ Các mã của mô hình thử nghiệm không phải kết quả đo từ BaSyx
 
 *Hình 10. Đồ họa tổng hợp từ kết quả trình diễn ngoại tuyến đã chạy, không phải ảnh chụp tấn công vào broker hoặc BaSyx đang vận hành.*
 
-**Cách trình bày hình:** đọc từng hàng từ tình huống → kết quả mô hình → kết quả mã nguồn hiện tại. Hàng màu cam là khoảng trống đã được bài thử xác nhận: giá trị 95°C bị sửa thành 25°C vẫn nằm trong miền hợp lệ, nên kiểm tra cấu trúc bản tin và miền giá trị không thay thế HMAC.
+**Diễn giải kết quả:** mỗi hàng liên kết tình huống với kết quả mô hình và kết quả kiểm tra mã nguồn hiện tại. Hàng màu cam là khoảng trống đã được bài thử xác nhận: giá trị 95°C bị sửa thành 25°C vẫn nằm trong miền hợp lệ, nên kiểm tra cấu trúc bản tin và miền giá trị không thay thế HMAC.
 
 | Bằng chứng | Chứng minh điều gì? | Không suy ra điều gì? |
 | --- | --- | --- |
@@ -489,7 +497,7 @@ Nguồn và phạm vi ảnh/kết quả được ghi tại [hồ sơ hình minh 
 | `AAS_Demo_Workspace/dashboard/` | Giao diện, API, quyền truy cập và lịch sử |
 | `simulation/` | Docker Compose, Mosquitto và ACL |
 | `AAS_Demo_Workspace/security_demo.py` | Trình diễn bảo mật ngoại tuyến |
-| `docs/` | Hướng dẫn và tài liệu thuyết trình |
+| `docs/` | Hướng dẫn và tài liệu kỹ thuật |
 
 Các mô tả kỹ thuật được đối chiếu với các điểm triển khai sau:
 
@@ -522,73 +530,35 @@ Bộ kiểm tra nhóm workspace/MQTT/C/security được chạy lại ngày **11
 & '..\.venv\Scripts\python.exe' -B -m unittest test_workspace test_mqtt_pipeline test_c_modes test_security_demo
 ```
 
-Đây là kiểm thử ngoại tuyến, có các đối tượng nguồn/Serial/MQTT/HTTP giả trong những bài thử tương ứng. Lượt rà soát tài liệu ngày 11/12 không chạy lại Docker, tích hợp mạng hoặc phần cứng thật. Các kết quả tích hợp và ảnh ngày 08/12 là bằng chứng đã được ghi nhận trước đó, không phải kết quả mới của lượt rà soát này. Khi báo cáo, nêu rõ ngày và phạm vi của từng bằng chứng.
+Đây là kiểm thử ngoại tuyến, có các đối tượng nguồn/Serial/MQTT/HTTP giả trong những bài thử tương ứng. Lượt rà soát tài liệu ngày 11/12 không chạy lại Docker, tích hợp mạng hoặc phần cứng thật. Các kết quả tích hợp và ảnh ngày 08/12 là bằng chứng đã được ghi nhận trước đó, không phải kết quả mới của lượt rà soát này. Kết quả kiểm chứng cần đi kèm ngày thực hiện và phạm vi của từng bằng chứng.
 
 Các giới hạn chính: triển khai trên máy cục bộ; chưa TLS xuyên suốt; chưa HMAC telemetry; trạng thái chống lặp chủ yếu trong bộ nhớ; mô hình C lý tưởng; DHT11 đo môi trường; chưa có mô hình dự báo hỏng hóc.
 
 **Lưu ý về metadata lịch sử:** chuỗi mô tả của thuộc tính `StaleAfterSeconds` trong `AAS_Demo_Workspace/motor_c/environment_model.py` còn nhắc ngưỡng im lặng luồng truyền 2 giây. Hành vi hiện hành sử dụng `hardware_model.STALE_SECONDS = 3.0` cho motor và `environment_model.STALE_SECONDS = 6.0` cho mẫu môi trường. Tài liệu sử dụng các ngưỡng thực thi này; lượt biên tập không thay đổi mã nguồn hoặc metadata triển khai.
 
-## 15. Kịch bản thuyết trình đề xuất — 15 phút
+## 15. Vận hành và kiểm tra chức năng
 
-### 15.1. Mười trang chiếu và lời trình bày gợi ý
+### 15.1. Chuẩn bị môi trường
 
-Kịch bản có tổng thời lượng 15 phút, gồm khoảng 3 phút trình diễn; thời gian phản biện tính riêng. Các bảng kỹ thuật cung cấp nội dung tham khảo. Người trình bày lựa chọn thông tin phù hợp với từng trang chiếu và sử dụng phần lời trình bày gợi ý để luyện tập.
+1. Chọn chế độ C mô phỏng hoặc C phần cứng. Chỉ sử dụng chế độ phần cứng khi thiết bị, kết nối và cổng Serial đã được kiểm tra.
+2. Kiểm tra Docker Desktop đang chạy và môi trường Python đã cài các thư viện phụ thuộc. Dừng các tiến trình `aas_sync.py`, dashboard và gateway cũ trước khi chạy luồng hiện hành.
+3. Với chế độ mô phỏng, mở `AAS_Demo_Workspace/AAS-Demo.code-workspace` trong Visual Studio Code; nhấn **Ctrl+Shift+B**, chọn **00 - Demo A B C mo phong - MQTT**. Không chạy đồng thời bộ tiến trình tương đương bằng terminal thủ công.
+4. Mở `http://127.0.0.1:8090`; kiểm tra dữ liệu A/B/C/môi trường, nhãn **Mô phỏng**, chất lượng dữ liệu và kết quả đối soát. Nguồn môi trường mô phỏng cần khoảng 2,5 giây để có mẫu đầu.
+5. Kiểm tra đăng nhập operator theo [hướng dẫn mật khẩu](HUONG_DAN_MAT_KHAU_VAN_HANH.md). Không ghi mật khẩu hoặc thông tin xác thực vào tài liệu và kết quả kiểm tra.
+6. Xác định terminal của từng nguồn, gateway, adapter và dashboard để có thể dừng hoặc khởi động lại riêng từng thành phần.
 
-| Trang chiếu | Thời lượng | Chữ chính trên trang chiếu | Hình/bằng chứng |
-| --- | --- | --- | --- |
-| 1. Bài toán | 1 phút | Nhiều giao thức → dữ liệu chung → giám sát và tương tác | Tên đề tài và ba đối tượng A/B/C |
-| 2. Đối tượng | 1 phút | A: Modbus; B: OPC UA; C: mô phỏng/Serial | Hình 1 và bảng mục 2 |
-| 3. Kiến trúc | 2 phút | Gateway → MQTT → adapter → BaSyx → snapshot | Hình 2 |
-| 4. Chuẩn hóa và AAS | 1,5 phút | Đổi đơn vị; shell → submodel → property | Ví dụ 35°C và hình 3 |
-| 5. Đối soát và độ mới | 1 phút | PATCH → GET; fresh/stale | Hình 4 và ba nhãn ở mục 11 |
-| 6. Điều khiển C | 1 phút | Operator → command → gateway → nguồn C | Hình 5; F/R/S |
-| 7. Digital Twin C | 1,5 phút | Mô hình 512 bước, 4 ms/bước; dự kiến/phản hồi | Hình 6 |
-| 8. Trình diễn sản phẩm | 3 phút | Tổng quan → F/R/S → stale/phục hồi → lịch sử | Dashboard đang chạy |
-| 9. Bảo mật | 2 phút | Xác thực, ACL, chống lặp; phân biệt mô hình thử nghiệm và dự án | Hình 10, bảng mục 12.2 |
-| 10. Kết quả và giới hạn | 1 phút | Tích hợp, đối soát, điều khiển, mô hình tham chiếu | Phạm vi kiểm chứng ở mục 14 |
+Hướng dẫn đầy đủ về lệnh, dừng tiến trình và chuyển sang phần cứng: [chạy mô phỏng và phần cứng](HUONG_DAN_CHAY_MO_PHONG_AB.md). Khi dùng phần cứng, dừng tiến trình mô phỏng liên quan rồi chọn task **20 - Demo A B C phan cung - MQTT**, kiểm tra cổng COM và nhãn **Phần cứng**. Task phần cứng không tự phát lệnh quay. Gửi S và quan sát motor dừng trước khi Ctrl+C gateway; Ctrl+C không tự gửi S.
 
-**Trang chiếu 1 — bài toán:** “Thiết bị công nghiệp có thể sử dụng giao thức và cách biểu diễn dữ liệu khác nhau. Dự án xây dựng nguyên mẫu thu thập và chuẩn hóa các nguồn này vào hồ sơ AAS, hỗ trợ giám sát trên dashboard và tương tác hai chiều với nguồn C.”
+### 15.2. Quy trình kiểm tra chức năng
 
-**Trang chiếu 2 — đối tượng:** “A và B là hai nguồn mô phỏng trao đổi dữ liệu qua Modbus TCP và OPC UA. Nguồn C có hai chế độ: mô phỏng bằng phần mềm hoặc phần cứng gồm ESP32, động cơ bước và DHT11. Giao diện hiển thị nhãn chế độ để phân biệt dữ liệu giả lập và dữ liệu phần cứng.”
-
-**Trang chiếu 3 — kiến trúc:** “Gateway đọc và chuẩn hóa dữ liệu nguồn. Broker MQTT chuyển telemetry tới adapter. Adapter cập nhật AAS bằng API BaSyx, đọc lại để đối soát, sau đó gửi snapshot qua MQTT về dashboard. Theo chiều điều khiển, dashboard gửi lệnh qua broker tới gateway C.”
-
-**Trang chiếu 4 — chuẩn hóa và AAS:** “Ví dụ cùng 35°C: A có thể biểu diễn bằng thanh ghi 350, còn B là 308,15 K. Gateway đưa về cùng °C. Sau đó dữ liệu được gắn vào thuộc tính của đúng hồ sơ thiết bị. Shell định danh, submodel nhóm thông tin, property chứa giá trị.”
-
-**Trang chiếu 5 — đối soát và độ mới:** “Adapter đối soát để xác nhận giá trị đọc lại từ AAS khớp với giá trị đã ghi. Dashboard đánh giá độ mới để xác định mẫu còn trong thời hạn sử dụng. Giá trị cuối có thể vẫn lưu trong AAS sau khi nguồn dừng, nên việc đọc được giá trị chưa đủ xác nhận nguồn còn hoạt động.”
-
-**Trang chiếu 6 — điều khiển:** “Người vận hành đăng nhập với quyền operator để gửi F/R/S. Gateway kiểm tra ID, phiên đích và hạn dùng rồi chuyển lệnh tới nguồn C. Bản tin kết quả báo trạng thái xử lý lệnh; telemetry tiếp theo báo trạng thái bộ điều khiển. Với phần cứng, trạng thái `sent` chỉ xác nhận gateway đã ghi lệnh Serial.”
-
-**Trang chiếu 7 — mô hình tham chiếu:** “Mô hình dự kiến dùng 512 bước mỗi lệnh và 4 ms mỗi bước. Dashboard đặt dự kiến cạnh phản hồi nguồn. Hiện phản hồi là trạng thái bộ điều khiển; việc xác định góc trục thực và mất bước cần phép đo bằng encoder. Chế độ mô phỏng dùng chung lớp mô hình nên chỉ minh họa tính nhất quán của luồng xử lý.”
-
-**Trang chiếu 8 — trình diễn:** “Phần trình diễn kiểm tra ba chức năng: hiển thị dữ liệu đa nguồn trên cùng giao diện; điều khiển C và đối chiếu phản hồi; phát hiện dữ liệu cũ khi ngắt nguồn và phục hồi khi nhận mẫu mới.” Thực hiện theo mục 15.3. Khi sử dụng ảnh dự phòng, ghi rõ ảnh thuộc phiên mô phỏng ngày 08/12/2026. Ảnh trạng thái tham chiếu ban đầu chưa chứng minh lệnh đã thực thi.
-
-**Trang chiếu 9 — phân biệt triển khai và minh họa:** “Dự án có tài khoản MQTT, ACL theo topic và operator trên dashboard. Bộ trình diễn bảo mật tách mô hình chính sách khỏi kiểm tra mã nguồn hiện có. HMAC phát hiện sửa bản tin trong mô hình thử nghiệm, còn luồng telemetry hiện chưa tích hợp HMAC; TLS cũng là phần cần bổ sung.” Với 2 phút, dùng bảng/hình kết quả đã chuẩn bị; nếu chạy cả năm tình huống và giải thích chi tiết cần dành thêm khoảng 5 phút hoặc giảm phần khác.
-
-**Trang chiếu 10 — kết quả và hướng tiếp theo:** “Nhóm đã xây dựng luồng tích hợp đa giao thức, ghi/đọc đối soát AAS, giám sát và điều khiển C, cùng mô hình tham chiếu. Bộ 42 kiểm thử ngoại tuyến đã được chạy lại. Bước tiếp theo là xác thực thêm với phần cứng, bổ sung đo chuyển động, TLS, kiểm tra toàn vẹn bản tin và lưu bền trạng thái chống phát lại.”
-
-### 15.2. Chuẩn bị trước buổi trình bày
-
-1. Chọn trước **C mô phỏng** hoặc **C phần cứng**. Nên tập bản mô phỏng trước; chỉ bổ sung phần cứng khi đã thử trọn luồng thực tế.
-2. Kiểm tra Docker Desktop chạy và môi trường Python đã cài các thư viện phụ thuộc. Dừng các bản `aas_sync.py`, dashboard hoặc gateway cũ trước khi chạy luồng hiện hành.
-3. Mở `AAS_Demo_Workspace/AAS-Demo.code-workspace` trong VS Code; nhấn **Ctrl+Shift+B**, chọn **00 - Demo A B C mo phong - MQTT**. Không chạy thêm bộ terminal thủ công cùng lúc.
-4. Mở `http://127.0.0.1:8090`; kiểm tra A/B/C/môi trường có dữ liệu, nhãn **Mô phỏng**, chất lượng và kết quả đối soát. DHT mô phỏng cần khoảng 2,5 giây để có mẫu đầu.
-5. Kiểm tra đăng nhập operator trước buổi báo cáo theo [hướng dẫn mật khẩu](HUONG_DAN_MAT_KHAU_VAN_HANH.md). Không đưa mật khẩu hoặc tệp thông tin xác thực lên trang chiếu.
-6. Tập F, R và S; biết terminal nào chạy simulator A để trình diễn ngắt riêng nguồn. Chuẩn bị ảnh/video đã ghi với nhãn nguồn và thời điểm rõ ràng.
-7. Để sẵn tab Tổng quan, Điều khiển C, Lịch sử DHT và tài liệu hình kiến trúc. Người nói và người thao tác thống nhất tín hiệu chuyển bước.
-
-Hướng dẫn đầy đủ về lệnh, dừng tiến trình và chuyển sang phần cứng: [chạy mô phỏng và phần cứng](HUONG_DAN_CHAY_MO_PHONG_AB.md). Khi dùng phần cứng, dừng tiến trình mô phỏng liên quan rồi chọn task **20 - Demo A B C phan cung - MQTT**, kiểm tra COM và nhãn **Phần cứng**. Task phần cứng không tự phát lệnh quay. Gửi S và quan sát motor dừng trước khi Ctrl+C gateway; Ctrl+C không tự gửi S.
-
-### 15.3. Trình diễn chính khoảng ba phút
-
-| Bước | Thao tác | Quan sát mong đợi | Câu giải thích |
-| --- | --- | --- | --- |
-| 1 · 25 giây | Mở Tổng quan | A/B/C/môi trường có dữ liệu và nhãn đúng chế độ | “A/B khác giao thức nhưng đã được chuẩn hóa về cùng giao diện.” |
-| 2 · 25 giây | Mở Điều khiển C, đăng nhập operator | Quyền điều khiển được cấp sau đăng nhập | “Người xem có quyền đọc; quyền gửi lệnh được kiểm tra ở server.” |
-| 3 · 40 giây | Gửi F, chờ hoàn thành; gửi R, chờ hoàn thành | Trạng thái, hướng và bộ đếm thay đổi; số bước còn lại về 0 nếu chạy đủ | “Đây là bước đã phát của bộ điều khiển; chiều nằm ở direction.” |
-| 4 · 30 giây | Gửi F rồi S sớm; xem bảng dự kiến/phản hồi | Có phản hồi lệnh dừng và telemetry mới; số bước còn lại về 0 | “Command-result và telemetry cung cấp hai loại xác nhận khác nhau.” |
-| 5 · 35 giây | Ctrl+C riêng simulator A; chờ quá 3 giây; chạy lại A | A chuyển stale rồi phục hồi khi có mẫu mới; B/C tiếp tục nếu các tiến trình khác vẫn chạy | “Heartbeat không biến mẫu cũ thành mẫu mới.” |
-| 6 · 25 giây | Mở Lịch sử DHT và xuất CSV | Có biểu đồ và tệp CSV được xuất nếu đã tích lũy đủ dữ liệu | “SQLite lưu lịch sử dashboard quan sát, tách dữ liệu theo chế độ C.” |
+| Bước | Thao tác | Kết quả cần quan sát |
+| --- | --- | --- |
+| 1 | Mở Tổng quan | A/B/C/môi trường có dữ liệu, nhãn đúng chế độ và trạng thái chất lượng phù hợp |
+| 2 | Kiểm tra quyền người xem, sau đó đăng nhập operator tại Điều khiển C | Người xem không gửi được lệnh; operator hợp lệ có quyền điều khiển |
+| 3 | Gửi F, chờ hoàn thành; gửi R, chờ hoàn thành | Hướng và bộ đếm thay đổi; số bước còn lại về 0 nếu chạy đủ lệnh |
+| 4 | Gửi F rồi S trước khi chuyển động hoàn thành; kiểm tra bảng dự kiến/phản hồi | Có kết quả xử lý lệnh dừng và telemetry mới; số bước còn lại về 0 |
+| 5 | Ctrl+C riêng simulator A, chờ quá 3 giây rồi chạy lại A | A chuyển `stale` rồi phục hồi khi nhận mẫu mới; B/C tiếp tục nếu các tiến trình liên quan vẫn hoạt động |
+| 6 | Mở Lịch sử DHT và xuất CSV | Biểu đồ có dữ liệu quan sát đã tích lũy; tệp CSV chứa dữ liệu tương ứng với chế độ đã chọn |
 
 Để chạy lại riêng A, mở terminal PowerShell ở gốc repo:
 
@@ -596,22 +566,20 @@ Hướng dẫn đầy đủ về lệnh, dừng tiến trình và chuyển sang 
 & '.\.venv\Scripts\python.exe' -B '.\01_ABC_2026-11-22\01_AB_Duong\04_Ma_nguon_Duong\motor_a_modbus.py'
 ```
 
-Thời gian phát bước lý tưởng của một lệnh khoảng 2,05 giây. Để kiểm tra dừng giữa chừng, gửi S trước khi chuyển động hoàn thành. Nếu S đến sau thời điểm hoàn thành, kết quả chỉ xác nhận tiếp nhận lệnh dừng khi nguồn đã nghỉ. Tần suất snapshot và lịch xử lý có thể khiến giao diện bỏ qua một số trạng thái trung gian; phần báo cáo chỉ sử dụng các trạng thái đã quan sát được.
+Thời gian phát bước lý tưởng của một lệnh khoảng 2,05 giây. Để kiểm tra dừng giữa chừng, gửi S trước khi chuyển động hoàn thành. Nếu S đến sau thời điểm hoàn thành, kết quả chỉ xác nhận tiếp nhận lệnh dừng khi nguồn đã nghỉ. Tần suất snapshot và lịch xử lý có thể khiến giao diện bỏ qua một số trạng thái trung gian; kết quả kiểm tra chỉ ghi nhận các trạng thái đã quan sát được.
 
-### 15.4. Khi trình diễn không cho kết quả mong đợi
+### 15.3. Xử lý sự cố
 
-| Hiện tượng | Cách kiểm tra/xử lý | Cách trình bày trung thực |
+| Hiện tượng | Kiểm tra và xử lý | Giới hạn diễn giải |
 | --- | --- | --- |
-| Không mở được dashboard | Xem terminal server và cổng 8090; kiểm tra có chạy trùng tiến trình | Chuyển sang ảnh/video đã chuẩn bị, ghi rõ thời điểm và nguồn |
-| Ô dữ liệu unavailable | Xem log adapter, trạng thái BaSyx/MQTT và tiến trình nguồn | “Chưa nhận được snapshot khả dụng”; không gọi giá trị cũ là dữ liệu đang được cập nhật |
-| Dữ liệu stale | Kiểm tra nguồn, gateway, broker và adapter; chờ mẫu mới sau phục hồi | Giải thích ý nghĩa tuổi mẫu, không kết luận thiết bị đã dừng |
-| Lệnh rejected/expired/unknown | Kiểm tra operator, chế độ, phiên C và dữ liệu fresh; quan sát telemetry trước thao tác tiếp | Không nói lệnh thành công khi chưa có bằng chứng |
-| Không có mẫu DHT mới | Cho motor nghỉ, chờ lần đọc mới và kiểm tra chất lượng | Giải thích cơ chế hoãn đọc DHT trong lúc phát bước |
-| Phần cứng hoặc cổng COM không sẵn sàng | Dùng chế độ mô phỏng đã tập, gắn nhãn rõ | Không dùng dữ liệu mô phỏng để tuyên bố đã đo/chạy phần cứng trong buổi đó |
+| Không truy cập được dashboard | Kiểm tra terminal máy chủ, cổng 8090 và tiến trình chạy trùng | Chưa xác nhận được trạng thái giao diện |
+| Dữ liệu `unavailable` | Kiểm tra log adapter, BaSyx, MQTT và tiến trình nguồn | Chưa có snapshot khả dụng; dữ liệu lưu trước đó chưa phản ánh trạng thái hiện tại |
+| Dữ liệu `stale` | Kiểm tra nguồn, gateway, broker và adapter; chờ mẫu mới sau khi phục hồi | Dữ liệu đã cũ; chưa đủ cơ sở kết luận motor đã dừng |
+| Lệnh `rejected`, `expired` hoặc `unknown` | Kiểm tra quyền operator, chế độ, phiên C và độ mới; quan sát telemetry trước thao tác tiếp theo | Chưa xác nhận lệnh được thực hiện |
+| Không có mẫu DHT mới | Cho motor nghỉ, chờ lần đọc mới và kiểm tra chất lượng mẫu | Firmware hoãn đọc DHT trong lúc phát bước |
+| Phần cứng hoặc cổng COM không sẵn sàng | Kiểm tra kết nối, cổng Serial và tiến trình đang giữ cổng; sử dụng chế độ mô phỏng riêng nếu cần kiểm tra phần mềm | Kết quả mô phỏng không xác nhận vận hành phần cứng |
 
-Nếu sự cố chưa được xử lý trong thời gian trình diễn, sử dụng bằng chứng dự phòng có chú thích nguồn và thời điểm. Phần trình bày tiếp tục theo kiến trúc và phạm vi đã kiểm chứng.
-
-## 16. Câu hỏi phản biện và hướng phát triển
+## 16. Các vấn đề kỹ thuật và hướng phát triển
 
 | Câu hỏi | Trả lời trọng tâm |
 | --- | --- |
@@ -633,54 +601,22 @@ Nếu sự cố chưa được xử lý trong thời gian trình diễn, sử d�
 
 Hướng phát triển theo thứ tự: bổ sung TLS và chính sách bảo vệ API; tích hợp kiểm tra toàn vẹn có quản lý khóa; lưu bền trạng thái chống phát lại; mở rộng quan sát độ trễ và lỗi. Nếu cần Digital Twin cơ khí chính xác hơn, phải có phép đo chuyển động và mô hình được hiệu chỉnh tương ứng.
 
-## 17. Phân công, tập dượt và tự kiểm tra kiến thức
+## 17. Danh sách kiểm tra vận hành
 
-### 17.1. Phân công theo vai trò, điều chỉnh theo số thành viên
+Danh sách dưới đây xác định các nội dung cần kiểm tra trong từng phiên vận hành. Đánh dấu hoàn thành chỉ khi có quan sát hoặc kết quả kiểm tra tương ứng.
 
-Bảng dưới đề xuất bốn vai trò. Nhóm điều chỉnh việc ghép hoặc tách vai trò theo số thành viên và phân công thực tế.
-
-| Vai trò | Phần trình bày chính | Phải giải thích được | Câu chuyển phần gợi ý |
-| --- | --- | --- | --- |
-| Người 1 · bài toán và đối tượng | Trang chiếu 1–2 | A/B/C là gì, đâu là mô phỏng/phần cứng | “Từ các nguồn khác nhau này, phần tiếp theo giải thích cách nhóm đưa dữ liệu về luồng chung.” |
-| Người 2 · kiến trúc và dữ liệu | Trang chiếu 3–5 | Gateway, broker, adapter, AAS, ví dụ 35°C, đối soát và độ mới | “Sau luồng giám sát, phần tiếp theo mô tả luồng lệnh từ người vận hành tới nguồn C.” |
-| Người 3 · điều khiển và mô hình | Trang chiếu 6–8 | F/R/S, sent và telemetry, mô hình C, giới hạn phép đo | “Phần trình diễn cho thấy luồng tương tác; phần tiếp theo là các kiểm soát truy cập và giới hạn kiểm chứng.” |
-| Người 4 · bảo mật và kết quả | Trang chiếu 9–10 | ACL, viewer/operator, mô hình thử nghiệm và dự án, phạm vi kiểm thử | “Nguyên mẫu đã có luồng tích hợp và tương tác; các bước tiếp theo tập trung vào đo thực và bảo vệ đường truyền.” |
-
-Người vận hành trình diễn có thể khác người thuyết trình. Mỗi bước có một người chịu trách nhiệm thao tác giao diện và terminal để tránh thao tác đồng thời. Tất cả thành viên cần giải thích được năm nội dung cốt lõi ở mục 0.2.
-
-### 17.2. Một buổi tập chung khoảng 45 phút
-
-1. **10 phút — vẽ lại kiến trúc:** mỗi người tự vẽ luồng dữ liệu và luồng lệnh; so với mục 3, 6 và 7, sửa các mũi tên còn thiếu.
-2. **10 phút — giải thích chéo:** từng người giải thích ví dụ 35°C và lệnh F trong 60–90 giây, không đọc nguyên văn. Người nghe kiểm tra trách nhiệm của từng thành phần và bằng chứng xác nhận từng bước.
-3. **15 phút — chạy toàn bài:** tập đúng thứ tự trang chiếu, câu chuyển phần và thao tác trình diễn; một người bấm giờ. Nếu quá giờ, rút phần chi tiết kỹ thuật, giữ bài toán, luồng chính, phần trình diễn và giới hạn.
-4. **10 phút — phản biện:** hỏi ngẫu nhiên câu ở mục 16 cho thành viên không phụ trách phần đó. Tập chuyển sang ảnh/video nếu dịch vụ chưa sẵn sàng.
-
-### 17.3. Danh sách kiểm tra trước khi hoàn tất nội dung
-
-- [ ] Mỗi người giải thích được gateway, MQTT, adapter, AAS, BaSyx và dashboard bằng lời của mình.
-- [ ] Mỗi thành viên mô tả đúng luồng xử lý một mẫu dữ liệu A/B và luồng gửi một lệnh C.
-- [ ] Trang chiếu và lời trình bày thống nhất: A/B mô phỏng; C theo chế độ đã chọn; DHT đo không khí.
-- [ ] Phân biệt được `fresh`, `aas_verified`, `sent` và phản hồi cơ khí thực.
-- [ ] Biết dự kiến nằm trong snapshot MQTT, còn AAS lưu telemetry nguồn.
-- [ ] Không gọi bộ đếm bước là góc đo, RPM thực hoặc bằng chứng không mất bước.
-- [ ] Phân biệt được kết quả mô hình bảo mật ngoại tuyến, kiểm tra mã nguồn và kiểm tra broker thật.
-- [ ] Có người vận hành trình diễn, người dự phòng, ảnh/video có chú thích nguồn và thời điểm.
-- [ ] Đã thử đăng nhập, F/R/S, stale/phục hồi và xuất CSV trước buổi báo cáo.
-- [ ] Nói đúng phạm vi 42 kiểm thử ngoại tuyến; chỉ tuyên bố chạy phần cứng nếu có quan sát/bằng chứng tương ứng.
-
-### 17.4. Bài tự kiểm tra nhanh — trả lời trước khi xem gợi ý
-
-| Câu hỏi | Ý chính cần có |
-| --- | --- |
-| Một mẫu tới broker rồi, vì sao dashboard chưa báo AAS verified? | Còn bước kiểm tra, PATCH và GET đối soát ở adapter |
-| AAS còn giá trị 35°C thì có đủ gọi nguồn đang online không? | Cần kiểm tra tuổi mẫu/kênh cập nhật; giá trị lưu có thể đã cũ |
-| F đã sent nhưng trục không quay, có mâu thuẫn không? | Sent chỉ xác nhận chuyển lệnh; cần telemetry và quan sát cơ khí |
-| Tại sao DHT stale dù C còn phát bản tin? | Mẫu DHT có tuổi riêng và có thể chưa được đọc lại khi motor chạy |
-| Có thể lấy ảnh C mô phỏng để chứng minh phần cứng hoạt động không? | Không; phải gắn đúng nguồn và dùng bằng chứng phần cứng riêng |
-| Mô hình sai lệch 10 bước có đủ kết luận motor mất bước không? | Không; bộ đếm chưa đo trục, sai lệch còn do lịch xử lý/độ trễ |
-| Schema hợp lệ có ngăn sửa 95°C thành 25°C không? | Không nếu giá trị mới vẫn hợp lệ; pipeline hiện chưa có HMAC |
-
-Khi trả lời phản biện, nêu kết quả đã kiểm chứng, giới hạn của bằng chứng và phép đo hoặc bài thử cần bổ sung. Không suy diễn kết quả ngoài phạm vi kiểm tra.
+- [ ] Các tiến trình nguồn, gateway, adapter, broker, BaSyx và dashboard hoạt động theo cấu hình đã chọn.
+- [ ] Giao diện hiển thị đúng nhãn mô phỏng hoặc phần cứng cho C và môi trường.
+- [ ] Dữ liệu A/B sử dụng đúng tên thuộc tính và đơn vị sau chuẩn hóa.
+- [ ] Snapshot cập nhật thành công có kết quả đối soát AAS; lỗi ghi hoặc đọc lại được thể hiện đúng.
+- [ ] Dữ liệu chuyển `stale` khi quá hạn và phục hồi khi nhận mẫu mới.
+- [ ] Người xem không có quyền điều khiển; operator hợp lệ gửi được F/R/S.
+- [ ] Kết quả lệnh và telemetry được kiểm tra riêng; `sent` không được dùng làm xác nhận chuyển động cơ khí.
+- [ ] Bảng dự kiến/phản hồi sử dụng đúng nguồn C; phép đối chiếu chỉ được diễn giải khi dữ liệu còn mới và có ngữ cảnh lệnh phù hợp.
+- [ ] Lịch sử và CSV được phân biệt theo chế độ; nhiệt độ môi trường được xác định đúng là dữ liệu không khí.
+- [ ] Kết quả kiểm tra ghi rõ thời điểm, chế độ nguồn, phạm vi phần mềm/phần cứng và các thành phần giả lập nếu có.
+- [ ] Mật khẩu, token và thông tin xác thực không xuất hiện trong tài liệu hoặc kết quả kiểm tra được chia sẻ.
+- [ ] Với phần cứng, lệnh S được gửi và trạng thái dừng được quan sát trước khi dừng gateway.
 
 ## Tài liệu và mã nguồn đối chiếu
 
